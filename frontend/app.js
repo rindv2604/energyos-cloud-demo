@@ -1146,7 +1146,7 @@ function mapSpeechErrorDetail(code) {
 function renderVoiceFailure(sid, code, useDeviceVoice) {
   const status = mapSpeechErrorMessage(code);
   renderVoiceView('error', { status, errorDetail: mapSpeechErrorDetail(code) });
-  if (useDeviceVoice || !onDeviceSpeechCtor || !['network', 'open-timeout', 'service-not-allowed'].includes(code)) return;
+  if (useDeviceVoice || !onDeviceSpeechCtor || !['network', 'open-timeout', 'service-not-allowed', 'no-speech'].includes(code)) return;
 
   checkVietnamesePack().then(() => {
     if (sid !== voiceSession.id || !voiceSession.viewActive || voiceSession.state !== 'error') return;
@@ -1273,10 +1273,7 @@ function startVoiceListening() {
       voiceSession.lastDiag.errorCode = 'no-speech';
       abortVoiceRecognition();
       voiceSession.errorContext = 'mic';
-      renderVoiceView('error', {
-        status: mapSpeechErrorMessage('no-speech'),
-        errorDetail: mapSpeechErrorDetail('no-speech'),
-      });
+      renderVoiceFailure(sid, 'no-speech', useDeviceVoice);
     }, 15000);
   };
 
@@ -1348,10 +1345,7 @@ function startVoiceListening() {
       return;
     }
     voiceSession.errorContext = 'mic';
-    renderVoiceView('error', {
-      status: mapSpeechErrorMessage('no-speech'),
-      errorDetail: mapSpeechErrorDetail('no-speech'),
-    });
+    renderVoiceFailure(sid, 'no-speech', useDeviceVoice);
   };
 
   renderVoiceView('opening', { status: 'Đang mở micro…' });
