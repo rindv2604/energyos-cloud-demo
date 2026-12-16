@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "defaults": {
+    "profile_id": "unassigned"
+  },
+  "public_datasets": {
+    "refit": {
+      "name": "REFIT Electrical Load Measurements",
+      "url": "https://pureportal.strath.ac.uk/en/datasets/refit-electrical-load-measurements/",
+      "license": "CC BY 4.0",
+      "sampling": "8 seconds",
+      "note": "Dữ liệu công suất tổng và từng thiết bị của 20 hộ gia đình; dùng làm baseline nghiên cứu, cần hiệu chỉnh bằng dữ liệu PZEM thực tế."
+    },
+    "uk_dale": {
+      "name": "UK-DALE",
+      "url": "https://jack-kelly.com/data/",
+      "license": "CC BY 4.0",
+      "sampling": "6 seconds appliance-level",
+      "note": "Có dữ liệu theo thiết bị và metadata cho tủ lạnh, máy giặt; bộ tải xuống lớn nên dùng khi cần mở rộng nghiên cứu."
+    }
+  },
+  "profiles": {
+    "unassigned": {
+      "display_name": "Thiết bị chưa phân loại",
+      "device_type": "unknown",
+      "dataset_key": "refit",
+      "dataset": "Chưa chọn dataset thiết bị",
+      "model_version": "not-configured",
+      "ai_enabled": false,
+      "calibration_required": true,
+      "warning": "Cần gán loại thiết bị và thu dữ liệu bình thường trước khi dùng AI."
+    },
+    "light": {
+      "display_name": "Đèn",
+      "device_type": "light",
+      "dataset_key": "refit",
+      "dataset": "REFIT + hiệu chỉnh PZEM của đèn",
+      "model_path": "ai/legacy_models/device_profiles/light.joblib",
+      "model_version": "light-profile-v1",
+      "ai_enabled": true,
+      "calibration_required": true,
+      "warning": "Model đèn phải được hiệu chỉnh từ dữ liệu đèn thực tế; không dùng model tải 245 W chung."
+    },
+    "fan": {
+      "display_name": "Quạt",
+      "device_type": "fan",
+      "dataset_key": "refit",
+      "dataset": "REFIT + hiệu chỉnh PZEM của quạt",
+      "model_path": "ai/legacy_models/device_profiles/fan.joblib",
+      "model_version": "fan-profile-v1",
+      "ai_enabled": true,
+      "calibration_required": true,
+      "warning": "Cần thu các mức tốc độ quạt bình thường trước khi triển khai model."
+    },
+    "fridge": {
+      "display_name": "Tủ lạnh",
+      "device_type": "fridge",
+      "dataset_key": "uk_dale",
+      "dataset": "UK-DALE + hiệu chỉnh PZEM của tủ lạnh",
+      "model_path": "ai/legacy_models/device_profiles/fridge.joblib",
+      "model_version": "fridge-profile-v1",
+      "ai_enabled": true,
+      "calibration_required": true,
+      "warning": "Tủ lạnh có chu kỳ máy nén; cần học cả trạng thái bật và nghỉ."
+    },
+    "tv": {
+      "display_name": "Tivi",
+      "device_type": "tv",
+      "dataset_key": "refit",
+      "dataset": "REFIT + hiệu chỉnh PZEM của tivi",
+      "model_path": "ai/legacy_models/device_profiles/tv.joblib",
+      "model_version": "tv-profile-v1",
+      "ai_enabled": true,
+      "calibration_required": true,
+      "warning": "Cần bao gồm cả chế độ xem và standby trong dữ liệu bình thường."
+    },
+    "washing_machine": {
+      "display_name": "Máy giặt",
+      "device_type": "washing_machine",
+      "dataset_key": "uk_dale",
+      "dataset": "UK-DALE + hiệu chỉnh PZEM của máy giặt",
+      "model_path": "ai/legacy_models/device_profiles/washing_machine.joblib",
+      "model_version": "washing-machine-profile-v1",
+      "ai_enabled": true,
+      "calibration_required": true,
+      "warning": "Máy giặt thay đổi theo chu kỳ; cần thu đủ các giai đoạn giặt/vắt."
+    },
+    "simulation": {
+      "display_name": "ESP32 Meter mô phỏng",
+      "device_type": "simulation",
+      "dataset_key": "simulation",
+      "dataset": "Profile mô phỏng 245 / 720 / 3.200 W",
+      "model_path": "ai/legacy_models/isolation_forest.joblib",
+      "model_version": "legacy-project-v1-simulation",
+      "ai_enabled": true,
+      "calibration_required": false,
+      "warning": "Chỉ dùng cho mô phỏng; không dùng model này để đánh giá thiết bị thật."
+    }
+  },
+  "devices": {
+    "esp32-meter-02": {
+      "profile_id": "light",
+      "display_name": "Đèn hiện tại",
+      "rated_power_w": 18,
+      "calibration_status": "required"
+    },
+    "esp32-meter-sim-02": {
+      "profile_id": "simulation",
+      "display_name": "ESP32 Meter mô phỏng",
+      "rated_power_w": 245,
+      "calibration_status": "ready"
+    }
+  }
+}
+
