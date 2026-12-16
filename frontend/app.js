@@ -26,6 +26,20 @@ function toast(message) { const node = $('toast'); node.textContent = message; n
 
 const CLOUD_MASCOT_SVG = '<svg class="cloud-mascot-svg" viewBox="0 0 100 84" aria-hidden="true"><path class="cloud-body" d="M28 69h44c11.8 0 21-8.8 21-19.8 0-9.6-7.1-17.8-16.7-19.4C73.7 17.8 63 9 50 9c-11.2 0-20.8 6.8-24.6 16.5C15.1 26.8 7 35.4 7 46c0 12.7 9.4 23 21 23z"/><path class="cloud-shade" d="M16 58c4.4 6.6 11.7 11 20 11h36c10.3 0 18.8-6.8 20.6-16-4.5 6.8-12.5 11.2-21.8 11.2H31.5c-6.2 0-11.7-2.4-15.5-6.2z"/><path class="cloud-highlight" d="M34.5 22c4.8-5.6 13.5-8.4 21.5-6.3-5.6 1.5-10.8 4.4-14.6 8.3-2.6 2.7-6.1 2.1-6.9-2z"/><g class="cloud-eyes"><rect class="cloud-eye-shape left" x="35.5" y="38.5" width="7.2" height="14.5" rx="3.6"/><rect class="cloud-eye-shape right" x="57.3" y="38.5" width="7.2" height="14.5" rx="3.6"/></g></svg>';
 const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const onDeviceSpeechCtor = [window.SpeechRecognition, window.webkitSpeechRecognition]
+  .find(ctor => typeof ctor?.available === 'function' && 'processLocally' in ctor.prototype);
+const vietnameseSpeechPack = { langs: ['vi-VN'], processLocally: true };
+let vietnamesePackStatus = 'unknown';
+
+async function checkVietnamesePack() {
+  if (!onDeviceSpeechCtor) return;
+  try {
+    vietnamesePackStatus = await onDeviceSpeechCtor.available(vietnameseSpeechPack);
+  } catch (_) {
+    vietnamesePackStatus = 'unknown';
+  }
+}
+
 
 function createCloudMascotElement(variant = 'avatar', mascotState = 'static') {
   const wrap = document.createElement('div');
@@ -918,7 +932,8 @@ function renderVoiceView(nextState, options = {}) {
   const retry = $('voiceRetryBtn');
   if (retry) {
     retry.hidden = nextState === 'error' && voiceSession.errorContext === 'unsupported';
-    retry.textContent = voiceSession.errorContext === 'tts' ? 'Phát câu trả lời' : 'Thử lại';
+    retry.textContent = voiceSession.errorContext === 'tts' ? 'Phát câu trả lời'
+      : voiceSession.errorContext === 'install-vi' ? 'Tải gói tiếng Việt' : 'Thử lại';
   }
 
   const ctrlGroups = {
@@ -1128,6 +1143,47 @@ function mapSpeechErrorDetail(code) {
   })[code] || 'Thử lại trên Chrome/Safari mở trực tiếp, hoặc bấm Nhập bằng bàn phím và dùng micro trên bàn phím điện thoại.';
 }
 
+function renderVoiceFailure(sid, code, useDeviceVoice) {
+  const status = mapSpeechErrorMessage(code);
+  renderVoiceView('error', { status, errorDetail: mapSpeechErrorDetail(code) });
+  if (useDeviceVoice || !onDeviceSpeechCtor || !['network', 'open-timeout', 'service-not-allowed'].includes(code)) return;
+
+  checkVietnamesePack().then(() => {
+    if (sid !== voiceSession.id || !voiceSession.viewActive || voiceSession.state !== 'error') return;
+    if (vietnamesePackStatus === 'downloadable' && typeof onDeviceSpeechCtor.install === 'function') {
+      voiceSession.errorContext = 'install-vi';
+      renderVoiceView('error', {
+        status,
+        errorDetail: 'Chrome có gói nhận giọng tiếng Việt trên thiết bị. Bấm Tải gói tiếng Việt, sau đó thử nói lại.',
+      });
+    } else if (vietnamesePackStatus === 'available') {
+      renderVoiceView('error', { status, errorDetail: 'Bấm Thử lại để nhận giọng tiếng Việt trực tiếp trên thiết bị.' });
+    } else if (vietnamesePackStatus === 'downloading') {
+      renderVoiceView('error', { status, errorDetail: 'Chrome đang tải gói tiếng Việt. Thử lại sau khi tải xong.' });
+    }
+  });
+}
+
+async function installVietnamesePack() {
+  const sid = voiceSession.id;
+  renderVoiceView('opening', { status: 'Đang tải gói tiếng Việt…' });
+  let installed = false;
+  try {
+    installed = await onDeviceSpeechCtor.install(vietnameseSpeechPack);
+    await checkVietnamesePack();
+  } catch (_) { /* Chrome rejected or could not download the pack. */ }
+  if (sid !== voiceSession.id || !voiceSession.viewActive) return;
+  voiceSession.errorContext = 'mic';
+  if (installed && vietnamesePackStatus === 'available') {
+    renderVoiceView('idle', { status: 'Đã có gói tiếng Việt. Bấm Nói tiếp để dùng micro.' });
+  } else {
+    renderVoiceView('error', {
+      status: 'Chưa tải được gói tiếng Việt',
+      errorDetail: 'Bạn có thể thử lại hoặc dùng nút micro trên bàn phím điện thoại.',
+    });
+  }
+}
+
 function startVoiceListening() {
   stopAllVoiceAndAudio();
   const sid = voiceSession.id;
@@ -1165,9 +1221,11 @@ function startVoiceListening() {
     return;
   }
 
+  const useDeviceVoice = vietnamesePackStatus === 'available' && Boolean(onDeviceSpeechCtor);
   let recognition;
   try {
-    recognition = new SpeechRecognitionCtor();
+    recognition = useDeviceVoice ? new onDeviceSpeechCtor() : new SpeechRecognitionCtor();
+    if (useDeviceVoice) recognition.processLocally = true;
   } catch (_) {
     voiceSession.lastDiag.errorCode = 'ctor-failed';
     renderVoiceView('error', {
@@ -1201,13 +1259,14 @@ function startVoiceListening() {
     clearVoiceTimers();
     recordDiag('start');
     voiceSession.recognitionActive = true;
-    renderVoiceView('listening', { status: 'Đang nghe…' });
+    renderVoiceView('listening', {
+      status: useDeviceVoice ? 'Đang nghe tiếng Việt trên thiết bị…' : 'Đang nghe…',
+    });
     voiceSession.listenTimer = setTimeout(() => {
       if (sid !== voiceSession.id || voiceSession.submitted || !voiceSession.recognitionActive) return;
-      if (voiceSession.finalTranscript || voiceSession.interimTranscript) {
-        const text = (voiceSession.finalTranscript || voiceSession.interimTranscript).trim();
-        abortVoiceRecognition();
-        submitVoiceTranscript(sid, text);
+      if (voiceSession.interimTranscript) {
+        // Let the recognizer finalize the utterance instead of sending a provisional guess.
+        try { recognition.stop(); } catch (_) { abortVoiceRecognition(); }
         return;
       }
       failureCode = 'no-speech';
@@ -1270,10 +1329,7 @@ function startVoiceListening() {
     failureCode = code;
     if (voiceSession.lastDiag?.sid === sid) voiceSession.lastDiag.errorCode = code;
     voiceSession.errorContext = 'mic';
-    renderVoiceView('error', {
-      status: mapSpeechErrorMessage(code),
-      errorDetail: mapSpeechErrorDetail(code),
-    });
+    renderVoiceFailure(sid, code, useDeviceVoice);
   };
 
   recognition.onend = () => {
@@ -1305,10 +1361,7 @@ function startVoiceListening() {
     if (voiceSession.lastDiag?.sid === sid) voiceSession.lastDiag.errorCode = 'open-timeout';
     abortVoiceRecognition();
     voiceSession.errorContext = 'mic';
-    renderVoiceView('error', {
-      status: mapSpeechErrorMessage('open-timeout'),
-      errorDetail: mapSpeechErrorDetail('open-timeout'),
-    });
+    renderVoiceFailure(sid, 'open-timeout', useDeviceVoice);
   }, 5500);
 
   try {
@@ -1385,6 +1438,7 @@ function exitVoiceMode({ focusInput = false, preserveDraft = false } = {}) {
 }
 
 function setupVoiceInput() {
+  checkVietnamesePack();
   const voiceBtn = $('voiceBtn');
   voiceBtn?.addEventListener('click', () => enterVoiceMode());
 
@@ -1419,6 +1473,10 @@ function setupVoiceInput() {
 
   $('voiceRetryBtn')?.addEventListener('click', () => {
     stopChatAudio();
+    if (voiceSession.errorContext === 'install-vi') {
+      installVietnamesePack();
+      return;
+    }
     if (voiceSession.errorContext === 'tts' && voiceSession.lastReply) {
       voiceSession.id += 1;
       speakVoiceReply(voiceSession.id, voiceSession.lastTranscript, voiceSession.lastReply, voiceSession.lastAction, voiceSession.lastDraft, voiceSession.lastTtsText, true);
