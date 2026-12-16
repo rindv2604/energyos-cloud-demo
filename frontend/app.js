@@ -2554,12 +2554,12 @@ function setupNavSlide(nav) {
     const height = refItem.offsetHeight;
     const minX = first.offsetLeft;
     const maxX = last.offsetLeft + last.offsetWidth - width;
-    const clampedX = clamp(clientX - navRect.left - width / 2, minX, maxX);
-
     const reduced = reducedMotionQuery.matches;
     const speed = Math.abs(vx);
     const stretchX = reduced ? 1 : 1 + Math.min(0.065, speed * 0.032);
     const stretchY = reduced ? 1 : 1 - Math.min(0.028, speed * 0.014);
+    const halfStretch = (width * (stretchX - 1)) / 2;
+    const clampedX = clamp(clientX - navRect.left - width / 2, minX + halfStretch, maxX - halfStretch);
 
     selection.style.width = `${width}px`;
     selection.style.height = `${height}px`;
@@ -2585,6 +2585,7 @@ function setupNavSlide(nav) {
     if (!mobile.matches || !event.isPrimary || event.pointerType !== 'touch') return;
     const startItem = event.target.closest('.nav-item');
     if (!startItem) return;
+    suppressClickUntil = 0;
     const now = performance.now();
     gesture = {
       id: event.pointerId,
@@ -2670,7 +2671,7 @@ function setupNavSlide(nav) {
       return;
     }
 
-    suppressClickUntil = performance.now() + 450;
+    if (event.type === 'pointerup') suppressClickUntil = performance.now() + 450;
     const dropX = Number.isFinite(event.clientX) && event.clientX !== 0 ? event.clientX : lastX;
     const dropY = Number.isFinite(event.clientY) && event.clientY !== 0 ? event.clientY : lastY;
     const target = event.type === 'pointerup' ? findTargetInNav(dropX, dropY) : null;
