@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=nav-slide-1">
+  <link rel="stylesheet" href="/static/style.css?v=nav-slide-2">
 </head>
 <body>
   <div class="app-shell">
@@ -16,12 +16,12 @@
       <div class="brand"><div class="brand-mark"><span></span><span></span><span></span></div><div><strong>Energy<span>OS</span></strong><small>IoT POWER LAB</small></div></div>
       <nav class="main-nav" aria-label="Điều hướng chính">
         <span id="navSelection" class="nav-selection" aria-hidden="true"></span>
-        <a class="nav-item active" href="#overview" aria-label="Tổng quan" aria-current="page" title="Tổng quan"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 9-9 11-9-11z"/><path d="M8 11h8M12 7v8"/></svg></span><span class="nav-label">Tổng quan</span><span class="nav-short" aria-hidden="true">Tổng quan</span></a>
-        <a class="nav-item" href="#analytics" aria-label="Phân tích dữ liệu" title="Phân tích dữ liệu"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 9 11l4 3 8-8M3 21h18"/></svg></span><span class="nav-label">Phân tích dữ liệu</span><span class="nav-short" aria-hidden="true">Phân tích</span></a>
-        <a class="nav-item" href="#ai" aria-label="AI bất thường" title="AI bất thường"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg></span><span class="nav-label">AI bất thường</span><span class="nav-short" aria-hidden="true">AI</span></a>
-        <a class="nav-item" href="#manual-control" aria-label="Điều khiển tải" title="Điều khiển tải"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10M6 5.5a9 9 0 1 0 12 0"/></svg></span><span class="nav-label">Điều khiển tải</span><span class="nav-short" aria-hidden="true">ĐK tải</span></a>
-        <a class="nav-item" href="#control" aria-label="Điều khiển ổ cắm" title="Điều khiển ổ cắm"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M9 9v4m6-4v4m-6 3h6"/></svg></span><span class="nav-label">Điều khiển ổ cắm</span><span class="nav-short" aria-hidden="true">Ổ cắm</span></a>
-        <a class="nav-item" href="#alerts" aria-label="Lịch sử cảnh báo" title="Lịch sử cảnh báo"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M12 20h.01"/></svg></span><span class="nav-label">Lịch sử cảnh báo</span><span class="nav-short" aria-hidden="true">Cảnh báo</span><b id="alertCount" class="nav-count" hidden>0</b></a>
+        <a class="nav-item active" href="#overview" draggable="false" aria-label="Tổng quan" aria-current="page" title="Tổng quan"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 9-9 11-9-11z"/><path d="M8 11h8M12 7v8"/></svg></span><span class="nav-label">Tổng quan</span><span class="nav-short" aria-hidden="true">Tổng quan</span></a>
+        <a class="nav-item" href="#analytics" draggable="false" aria-label="Phân tích dữ liệu" title="Phân tích dữ liệu"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 9 11l4 3 8-8M3 21h18"/></svg></span><span class="nav-label">Phân tích dữ liệu</span><span class="nav-short" aria-hidden="true">Phân tích</span></a>
+        <a class="nav-item" href="#ai" draggable="false" aria-label="AI bất thường" title="AI bất thường"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg></span><span class="nav-label">AI bất thường</span><span class="nav-short" aria-hidden="true">AI</span></a>
+        <a class="nav-item" href="#manual-control" draggable="false" aria-label="Điều khiển tải" title="Điều khiển tải"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10M6 5.5a9 9 0 1 0 12 0"/></svg></span><span class="nav-label">Điều khiển tải</span><span class="nav-short" aria-hidden="true">ĐK tải</span></a>
+        <a class="nav-item" href="#control" draggable="false" aria-label="Điều khiển ổ cắm" title="Điều khiển ổ cắm"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M9 9v4m6-4v4m-6 3h6"/></svg></span><span class="nav-label">Điều khiển ổ cắm</span><span class="nav-short" aria-hidden="true">Ổ cắm</span></a>
+        <a class="nav-item" href="#alerts" draggable="false" aria-label="Lịch sử cảnh báo" title="Lịch sử cảnh báo"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M12 20h.01"/></svg></span><span class="nav-label">Lịch sử cảnh báo</span><span class="nav-short" aria-hidden="true">Cảnh báo</span><b id="alertCount" class="nav-count" hidden>0</b></a>
       </nav>
       <div class="sidebar-bottom">
         <div class="demo-note"><span id="sidebarStatusDot" class="status-dot"></span><div><b id="sidebarStatusTitle">Chế độ mô phỏng</b><small id="sidebarStatusSub">Chưa kết nối phần cứng</small></div></div>
@@ -308,6 +308,6 @@
     </section>
   </div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=nav-slide-1"></script>
+  <script src="/static/app.js?v=nav-slide-2"></script>
 </body>
 </html>

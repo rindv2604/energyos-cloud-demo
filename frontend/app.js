@@ -2424,6 +2424,23 @@ function setActiveNav(item, { reveal = false } = {}) {
   if (reveal) revealTargetSection(item.getAttribute('href'));
 }
 
+function navigateToNavItem(item) {
+  if (!item) return;
+  const href = item.getAttribute('href');
+  navScrollLockUntil = performance.now() + 900;
+  setActiveNav(item, { reveal: true });
+  if (href && href.startsWith('#')) {
+    if (window.location.hash !== href) {
+      history.pushState(null, '', href);
+    }
+    const target = document.getElementById(href.slice(1));
+    if (target) {
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+}
+
 document.querySelectorAll('.nav-item').forEach(item => item.addEventListener('click', () => {
   navScrollLockUntil = performance.now() + 750;
   setActiveNav(item, { reveal: true });
@@ -2445,71 +2462,165 @@ if (mainNavEl) setupNavSlide(mainNavEl);
 function setupNavSlide(nav) {
   const mobile = matchMedia('(max-width: 900px)');
   const selection = $('navSelection');
+  if (!selection) return;
   let gesture = null;
-  let ignoreClick = false;
+  let suppressClickUntil = 0;
+  let rafId = 0;
 
-  function itemAt(x, y) {
-    return [...nav.querySelectorAll('.nav-item')].find(item => {
-      const rect = item.getBoundingClientRect();
-      return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
-    });
+  function getItems() {
+    return [...nav.querySelectorAll('.nav-item')];
   }
 
-  function preview(event) {
+  function findTargetInNav(clientX, clientY) {
     const navRect = nav.getBoundingClientRect();
-    const first = nav.querySelector('.nav-item');
-    const last = nav.querySelector('.nav-item:last-child');
-    const width = first.offsetWidth;
-    const x = Math.max(first.offsetLeft, Math.min(
-      last.offsetLeft + last.offsetWidth - width, event.clientX - navRect.left - width / 2
-    ));
-    selection.style.width = width + 'px';
-    selection.style.transform = 'translate3d(' + x + 'px, ' + first.offsetTop + 'px, 0)';
-    const hovered = itemAt(event.clientX, event.clientY);
-    nav.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('is-slide-target', item === hovered));
+    if (
+      clientY < navRect.top - 6 ||
+      clientY > navRect.bottom + 12 ||
+      clientX < navRect.left - 12 ||
+      clientX > navRect.right + 12
+    ) {
+      return null;
+    }
+    const items = getItems();
+    if (!items.length) return null;
+    let nearest = items[0];
+    let minDist = Infinity;
+    for (const item of items) {
+      const rect = item.getBoundingClientRect();
+      const center = rect.left + rect.width / 2;
+      const dist = Math.abs(clientX - center);
+      if (dist < minDist) {
+        minDist = dist;
+        nearest = item;
+      }
+    }
+    return nearest;
   }
+
+  function renderPreview(clientX, clientY) {
+    const items = getItems();
+    if (!items.length) return;
+    const navRect = nav.getBoundingClientRect();
+    const first = items[0];
+    const last = items[items.length - 1];
+    const hovered = findTargetInNav(clientX, clientY);
+    const refItem = hovered || first;
+    const width = refItem.offsetWidth;
+    const height = refItem.offsetHeight;
+    const minX = first.offsetLeft;
+    const maxX = last.offsetLeft + last.offsetWidth - width;
+    const clampedX = Math.max(minX, Math.min(maxX, clientX - navRect.left - width / 2));
+
+    selection.style.width = `${width}px`;
+    selection.style.height = `${height}px`;
+    selection.style.transform = `translate3d(${clampedX}px, ${refItem.offsetTop}px, 0)`;
+    selection.classList.add('ready');
+
+    nav.classList.toggle('is-outside', !hovered);
+    items.forEach(item => item.classList.toggle('is-slide-target', item === hovered));
+  }
+
+  nav.addEventListener('dragstart', event => {
+    if (mobile.matches) event.preventDefault();
+  });
 
   nav.addEventListener('pointerdown', event => {
     if (!mobile.matches || !event.isPrimary || event.pointerType !== 'touch') return;
-    if (!event.target.closest('.nav-item')) return;
-    ignoreClick = false;
-    gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, moving: false };
+    const startItem = event.target.closest('.nav-item');
+    if (!startItem) return;
+    gesture = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      moving: false,
+      cancelled: false,
+      captured: false,
+    };
+    nav.classList.add('is-pressing');
   });
 
   nav.addEventListener('pointermove', event => {
-    if (gesture?.id !== event.pointerId) return;
+    if (!gesture || gesture.id !== event.pointerId || gesture.cancelled) return;
+    gesture.lastX = event.clientX;
+    gesture.lastY = event.clientY;
+
     if (!gesture.moving) {
-      const dx = Math.abs(event.clientX - gesture.x);
-      const dy = Math.abs(event.clientY - gesture.y);
-      if (dx < 6 || dx <= dy) return;
+      const dx = Math.abs(event.clientX - gesture.startX);
+      const dy = Math.abs(event.clientY - gesture.startY);
+      if (dy > 8 && dy > dx * 1.15) {
+        gesture.cancelled = true;
+        nav.classList.remove('is-pressing');
+        return;
+      }
+      if (dx < 6 || dx < dy) return;
       gesture.moving = true;
-      nav.setPointerCapture(event.pointerId);
+      nav.classList.remove('is-pressing');
       nav.classList.add('is-sliding');
+      try {
+        nav.setPointerCapture(event.pointerId);
+        gesture.captured = true;
+      } catch (_) {
+        gesture.captured = false;
+      }
     }
-    preview(event);
+
+    if (!rafId) {
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if (!gesture || !gesture.moving) return;
+        renderPreview(gesture.lastX, gesture.lastY);
+      });
+    }
   });
 
+  nav.addEventListener('touchmove', event => {
+    if (gesture?.moving) event.preventDefault();
+  }, { passive: false });
+
   function finish(event) {
-    if (gesture?.id !== event.pointerId) return;
-    const moving = gesture.moving;
+    if (event.type === 'lostpointercapture' && event.target !== nav) return;
+    if (!gesture || gesture.id !== event.pointerId) return;
+
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+
+    const { id, moving, cancelled, captured, lastX, lastY } = gesture;
     gesture = null;
-    if (!moving) return;
-    const target = event.type === 'pointerup' ? itemAt(event.clientX, event.clientY) : null;
-    ignoreClick = event.type === 'pointerup';
-    nav.classList.remove('is-sliding');
-    nav.querySelector('.is-slide-target')?.classList.remove('is-slide-target');
-    if (target) target.click();
-    moveNavSelection();
+
+    if (captured && typeof nav.hasPointerCapture === 'function' && nav.hasPointerCapture(id)) {
+      try { nav.releasePointerCapture(id); } catch (_) {}
+    }
+
+    nav.classList.remove('is-pressing', 'is-sliding', 'is-outside');
+    nav.querySelectorAll('.nav-item.is-slide-target').forEach(item => item.classList.remove('is-slide-target'));
+
+    if (!moving || cancelled) return;
+
+    suppressClickUntil = performance.now() + 450;
+    const dropX = Number.isFinite(event.clientX) && event.clientX !== 0 ? event.clientX : lastX;
+    const dropY = Number.isFinite(event.clientY) && event.clientY !== 0 ? event.clientY : lastY;
+    const target = event.type === 'pointerup' ? findTargetInNav(dropX, dropY) : null;
+
+    if (target) {
+      navigateToNavItem(target);
+    } else {
+      requestAnimationFrame(moveNavSelection);
+    }
   }
 
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     nav.addEventListener(type, finish);
   }
+
   nav.addEventListener('click', event => {
-    if (!ignoreClick || !event.isTrusted || event.detail === 0) return;
-    ignoreClick = false;
-    event.preventDefault();
-    event.stopImmediatePropagation();
+    if (performance.now() < suppressClickUntil && event.detail !== 0) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
   }, true);
 }
 
@@ -2528,9 +2639,12 @@ const navSectionPairs = [...document.querySelectorAll('.nav-item')].map(link => 
 let scrollSpyQueued = false;
 window.addEventListener('scroll', () => {
   if (scrollSpyQueued || performance.now() < navScrollLockUntil) return;
+  if (mainNavEl?.classList.contains('is-sliding') || mainNavEl?.classList.contains('is-pressing')) return;
   scrollSpyQueued = true;
   requestAnimationFrame(() => {
     scrollSpyQueued = false;
+    if (performance.now() < navScrollLockUntil) return;
+    if (mainNavEl?.classList.contains('is-sliding') || mainNavEl?.classList.contains('is-pressing')) return;
     const anchorY = window.innerHeight * 0.28;
     let current = navSectionPairs[0];
     for (const pair of navSectionPairs) {
