@@ -8,7 +8,7 @@ const runtimeDir = join('node_modules', '@sherpaw', 'asr');
 
 mkdirSync(staticDir, { recursive: true });
 copyFileSync('frontend/index.html', join(publicDir, 'index.html'));
-for (const file of ['app.js', 'style.css', 'voice-local-worker.js', 'voice-local-mic.js']) {
+for (const file of ['app.js', 'style.css', 'cloud.png', 'voice-local-worker.js', 'voice-local-mic.js']) {
   copyFileSync(join('frontend', file), join(staticDir, file));
 }
 cpSync(join(runtimeDir, 'dist'), voiceDir, { recursive: true });
