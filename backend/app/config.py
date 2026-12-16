@@ -16,6 +16,7 @@ def _bool(name: str, default: bool = False) -> bool:
 
 @dataclass(frozen=True)
 class Settings:
+    cloud_demo_enabled: bool = _bool("CLOUD_DEMO_ENABLED")
     database_path: str = os.getenv("DATABASE_PATH", str(ROOT / "backend" / "data" / "energy.db"))
     mqtt_host: str = os.getenv("MQTT_HOST", "localhost")
     mqtt_port: int = int(os.getenv("MQTT_PORT", "1883"))

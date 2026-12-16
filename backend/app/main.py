@@ -24,6 +24,7 @@ from .device_profiles import DeviceProfileRegistry
 from .mqtt import BackendIngestor, PahoBackendBridge
 from .scheduler import AutoOffScheduler, next_recurring_run
 from .tts_normalize import normalize_vietnamese_tts
+from backend.simulator.cloud_demo import CloudDemoMeter
 
 db = Database(settings.database_path)
 profile_registry = DeviceProfileRegistry()
@@ -34,6 +35,7 @@ web_dir = Path(__file__).resolve().parents[2] / "frontend"
 app.mount("/static", StaticFiles(directory=web_dir), name="static")
 bridge: PahoBackendBridge | None = None
 scheduler = AutoOffScheduler(db, lambda: bridge)
+demo_meter = CloudDemoMeter(ingestor) if settings.cloud_demo_enabled else None
 chatbot = ChatbotService(
     db,
     settings.ollama_url,
@@ -58,10 +60,14 @@ def start_mqtt() -> None:
         # The dashboard and API remain usable in offline/demo mode.
         print(f"MQTT connection unavailable: {exc}")
     scheduler.start()
+    if demo_meter:
+        demo_meter.start()
 
 
 @app.on_event("shutdown")
 def stop_mqtt() -> None:
+    if demo_meter:
+        demo_meter.stop()
     scheduler.stop()
     if bridge:
         bridge.stop()
