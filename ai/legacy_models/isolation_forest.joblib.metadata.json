@@ -1,0 +1,9 @@
+{
+  "model_name": "Isolation Forest production baseline",
+  "model_version": "legacy-project-v1",
+  "created_at": null,
+  "features": ["power_w", "current_a", "pf", "power_delta_w"],
+  "dataset": "Dữ liệu mô phỏng tải bình thường của project",
+  "dataset_source": "backend/train_model.py fallback baseline",
+  "warning": "Model production hiện có được tạo từ profile mô phỏng; chưa xác nhận là dữ liệu PZEM vật lý và chưa thay bằng model UCI experiment."
+}
