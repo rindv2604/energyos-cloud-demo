@@ -1,5 +1,6 @@
 {
-  "buildCommand": "mkdir -p public/static && cp frontend/index.html public/index.html && cp frontend/app.js frontend/style.css public/static/",
+  "installCommand": "npm ci",
+  "buildCommand": "mkdir -p public/static/voice-asr && cp frontend/index.html public/index.html && cp frontend/app.js frontend/style.css frontend/voice-local-worker.js frontend/voice-local-mic.js public/static/ && cp -r node_modules/@sherpaw/asr/dist/. public/static/voice-asr/ && cp node_modules/@sherpaw/asr/LICENSE public/static/voice-asr/LICENSE",
   "outputDirectory": "public",
   "rewrites": [
     {"source": "/api/:path*", "destination": "https://energyos-b73o.onrender.com/api/:path*"},
