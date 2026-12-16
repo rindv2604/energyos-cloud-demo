@@ -616,7 +616,7 @@ function splitSpeechChunks(spoken, maxLen = 170) {
   return chunks;
 }
 
-async function speakRemoteVietnamese(message, callbacks = {}, preNormalizedText = '') {
+async function speakRemoteVietnamese(message, callbacks = {}, preNormalizedText = '', userInitiated = false) {
   const spoken = String(preNormalizedText || '').trim() || normalizeVietnameseSpeech(message);
   state.lastTtsText = spoken;
   const chunks = splitSpeechChunks(spoken, 170);
@@ -639,21 +639,25 @@ async function speakRemoteVietnamese(message, callbacks = {}, preNormalizedText 
     return URL.createObjectURL(blob);
   };
 
-  let nextPromise = fetchChunkUrl(chunks[0]);
+  // A tap can authorize playback only while its handler is still running.
+  // On retry, set the endpoint as the first source and call play before awaiting.
+  let nextPromise = userInitiated ? null : fetchChunkUrl(chunks[0]);
 
   for (let i = 0; i < chunks.length; i += 1) {
     if (run !== remoteTtsRun) {
-      nextPromise.then(u => URL.revokeObjectURL(u)).catch(() => {});
+      nextPromise?.then(u => URL.revokeObjectURL(u)).catch(() => {});
       return;
     }
-    const url = await nextPromise;
+    const direct = userInitiated && i === 0;
+    const url = direct ? '/api/tts/vi?text=' + encodeURIComponent(chunks[0]) : await nextPromise;
     if (run !== remoteTtsRun) {
-      URL.revokeObjectURL(url);
+      if (!direct) URL.revokeObjectURL(url);
       return;
     }
     // Pre-fetch next chunk concurrently while current chunk plays to minimize pauses
     if (i + 1 < chunks.length) {
       nextPromise = fetchChunkUrl(chunks[i + 1]);
+      nextPromise.catch(() => {});
     }
     try {
       const audio = new Audio(url);
@@ -674,7 +678,7 @@ async function speakRemoteVietnamese(message, callbacks = {}, preNormalizedText 
         audio.play().catch(reject);
       });
     } finally {
-      URL.revokeObjectURL(url);
+      if (!direct) URL.revokeObjectURL(url);
       if (run === remoteTtsRun) remoteTtsAudio = null;
     }
   }
@@ -911,6 +915,11 @@ function renderVoiceView(nextState, options = {}) {
     errorEl.textContent = detail;
     errorEl.hidden = !detail;
   }
+  const retry = $('voiceRetryBtn');
+  if (retry) {
+    retry.hidden = nextState === 'error' && voiceSession.errorContext === 'unsupported';
+    retry.textContent = voiceSession.errorContext === 'tts' ? 'Phát câu trả lời' : 'Thử lại';
+  }
 
   const ctrlGroups = {
     voiceCtrlOpening: nextState === 'opening',
@@ -959,7 +968,7 @@ function stopAllVoiceAndAudio() {
   if (voiceBtn) voiceBtn.setAttribute('aria-pressed', 'false');
 }
 
-function speakVoiceReply(sid, prompt, reply, action, draft = null, ttsText = '') {
+function speakVoiceReply(sid, prompt, reply, action, draft = null, ttsText = '', userInitiated = false) {
   if (sid !== voiceSession.id || !voiceSession.viewActive) return;
   if (!state.voiceOutput) {
     renderVoiceView('done', { prompt, reply, action, draft });
@@ -982,12 +991,13 @@ function speakVoiceReply(sid, prompt, reply, action, draft = null, ttsText = '')
       if (sid !== voiceSession.id || !voiceSession.viewActive) return;
       renderVoiceView('done', { prompt, reply, action, draft });
     },
-  }, ttsText).catch((error) => {
+  }, ttsText, userInitiated).catch((error) => {
     if (error?.name === 'AbortError') return;
     if (sid !== voiceSession.id || !voiceSession.viewActive) return;
     voiceSession.errorContext = 'tts';
     renderVoiceView('error', {
       status: 'Không phát được giọng Việt',
+      errorDetail: error?.name === 'NotAllowedError' ? 'Trình duyệt chặn tự phát âm thanh. Bấm Phát câu trả lời để nghe.' : 'Bấm Phát câu trả lời để thử lại.',
       prompt,
       reply,
       action,
@@ -1075,7 +1085,7 @@ async function submitVoiceTranscript(sid, transcript, confirm = false, showUser 
 function mapSpeechErrorMessage(code) {
   return ({
     'not-allowed': 'Chưa có quyền dùng micro',
-    'service-not-allowed': 'Chưa có quyền dùng micro',
+    'service-not-allowed': 'Trình duyệt chặn dịch vụ nhận giọng nói',
     'audio-capture': 'Không tìm thấy micro',
     'no-speech': 'Chưa nghe thấy giọng nói',
     network: 'Không kết nối được dịch vụ nhận giọng nói',
@@ -1096,7 +1106,7 @@ function startVoiceListening() {
     voiceSession.errorContext = 'unsupported';
     renderVoiceView('error', {
       status: 'Trình duyệt chưa hỗ trợ micro',
-      errorDetail: 'Bạn vẫn có thể nhập câu hỏi trực tiếp bằng bàn phím.',
+      errorDetail: 'Mở EnergyOS bằng Chrome hoặc Safari và cho phép micro. Bạn cũng có thể bấm Nhập bằng bàn phím rồi dùng nút đọc chính tả trên bàn phím điện thoại.',
     });
     return;
   }
@@ -1161,12 +1171,15 @@ function startVoiceListening() {
     if (event.error === 'aborted' && voiceSession.manualCancel) return;
     failureMessage = mapSpeechErrorMessage(event.error);
     voiceSession.errorContext = 'mic';
-    renderVoiceView('error', { status: failureMessage });
+    const detail = ['not-allowed', 'service-not-allowed'].includes(event.error)
+      ? 'Cho phép micro trong quyền của trang, hoặc mở EnergyOS bằng trình duyệt chính.'
+      : 'Thử lại trên trình duyệt chính hoặc dùng micro trên bàn phím điện thoại.';
+    renderVoiceView('error', { status: failureMessage, errorDetail: detail });
   };
 
   recognition.onend = () => {
-    voiceSession.recognitionActive = false;
     if (sid !== voiceSession.id || !voiceSession.viewActive) return;
+    voiceSession.recognitionActive = false;
     if (voiceSession.submitted || failureMessage) return;
     if (voiceSession.manualCancel) {
       renderVoiceView('idle', { status: 'Đã dừng nghe' });
@@ -1237,21 +1250,13 @@ function exitVoiceMode({ focusInput = false } = {}) {
   restoreChatScrollPosition();
 
   if (focusInput) {
-    requestAnimationFrame(() => $('chatInput')?.focus({ preventScroll: true }));
+    $('chatInput')?.focus({ preventScroll: true });
   }
 }
 
 function setupVoiceInput() {
   const voiceBtn = $('voiceBtn');
-  if (voiceBtn) {
-    if (!SpeechRecognitionCtor) {
-      voiceBtn.disabled = true;
-      voiceBtn.title = 'Trình duyệt chưa hỗ trợ micro';
-      voiceBtn.setAttribute('aria-label', 'Trình duyệt chưa hỗ trợ micro');
-    } else {
-      voiceBtn.addEventListener('click', () => enterVoiceMode());
-    }
-  }
+  voiceBtn?.addEventListener('click', () => enterVoiceMode());
 
   $('chatStopSpeakBtn')?.addEventListener('click', () => {
     stopChatAudio();
@@ -1286,7 +1291,7 @@ function setupVoiceInput() {
     stopChatAudio();
     if (voiceSession.errorContext === 'tts' && voiceSession.lastReply) {
       voiceSession.id += 1;
-      speakVoiceReply(voiceSession.id, voiceSession.lastTranscript, voiceSession.lastReply, voiceSession.lastAction, voiceSession.lastDraft, voiceSession.lastTtsText);
+      speakVoiceReply(voiceSession.id, voiceSession.lastTranscript, voiceSession.lastReply, voiceSession.lastAction, voiceSession.lastDraft, voiceSession.lastTtsText, true);
       return;
     }
     if (voiceSession.errorContext === 'chat' && voiceSession.lastTranscript) {
