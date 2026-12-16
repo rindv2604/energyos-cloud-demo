@@ -2396,7 +2396,7 @@ function moveNavSelection() {
   const nav = document.querySelector('.main-nav');
   const selection = $('navSelection');
   const active = nav?.querySelector('.nav-item.active');
-  if (!nav || !selection || !active) return;
+  if (!nav || !selection || !active || nav.classList.contains('is-sliding')) return;
   selection.style.width = `${active.offsetWidth}px`;
   selection.style.height = `${active.offsetHeight}px`;
   selection.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
@@ -2440,6 +2440,79 @@ window.addEventListener('hashchange', () => {
 });
 
 const mainNavEl = document.querySelector('.main-nav');
+if (mainNavEl) setupNavSlide(mainNavEl);
+
+function setupNavSlide(nav) {
+  const mobile = matchMedia('(max-width: 900px)');
+  const selection = $('navSelection');
+  let gesture = null;
+  let ignoreClick = false;
+
+  function itemAt(x, y) {
+    return [...nav.querySelectorAll('.nav-item')].find(item => {
+      const rect = item.getBoundingClientRect();
+      return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+    });
+  }
+
+  function preview(event) {
+    const navRect = nav.getBoundingClientRect();
+    const first = nav.querySelector('.nav-item');
+    const last = nav.querySelector('.nav-item:last-child');
+    const width = first.offsetWidth;
+    const x = Math.max(first.offsetLeft, Math.min(
+      last.offsetLeft + last.offsetWidth - width, event.clientX - navRect.left - width / 2
+    ));
+    selection.style.width = width + 'px';
+    selection.style.transform = 'translate3d(' + x + 'px, ' + first.offsetTop + 'px, 0)';
+    const hovered = itemAt(event.clientX, event.clientY);
+    nav.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('is-slide-target', item === hovered));
+  }
+
+  nav.addEventListener('pointerdown', event => {
+    if (!mobile.matches || !event.isPrimary || event.pointerType !== 'touch') return;
+    if (!event.target.closest('.nav-item')) return;
+    ignoreClick = false;
+    gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, moving: false };
+  });
+
+  nav.addEventListener('pointermove', event => {
+    if (gesture?.id !== event.pointerId) return;
+    if (!gesture.moving) {
+      const dx = Math.abs(event.clientX - gesture.x);
+      const dy = Math.abs(event.clientY - gesture.y);
+      if (dx < 6 || dx <= dy) return;
+      gesture.moving = true;
+      nav.setPointerCapture(event.pointerId);
+      nav.classList.add('is-sliding');
+    }
+    preview(event);
+  });
+
+  function finish(event) {
+    if (gesture?.id !== event.pointerId) return;
+    const moving = gesture.moving;
+    gesture = null;
+    if (!moving) return;
+    const target = event.type === 'pointerup' ? itemAt(event.clientX, event.clientY) : null;
+    ignoreClick = event.type === 'pointerup';
+    nav.classList.remove('is-sliding');
+    nav.querySelector('.is-slide-target')?.classList.remove('is-slide-target');
+    if (target) target.click();
+    moveNavSelection();
+  }
+
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    nav.addEventListener(type, finish);
+  }
+  nav.addEventListener('click', event => {
+    if (!ignoreClick || !event.isTrusted || event.detail === 0) return;
+    ignoreClick = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+}
+
 if (mainNavEl && typeof ResizeObserver !== 'undefined') {
   new ResizeObserver(() => requestAnimationFrame(moveNavSelection)).observe(mainNavEl);
 }
@@ -2485,6 +2558,7 @@ function setupTactileInteractions() {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const target = event.target.closest(selector);
     if (!target || target.disabled) return;
+    if (event.pointerType === 'touch' && target.matches('.nav-item') && matchMedia('(max-width: 900px)').matches) return;
     activeEl = target;
     draggedOut = false;
     activeEl.classList.add('is-pressed');
