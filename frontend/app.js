@@ -2461,11 +2461,16 @@ if (mainNavEl) setupNavSlide(mainNavEl);
 
 function setupNavSlide(nav) {
   const mobile = matchMedia('(max-width: 900px)');
+  const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)');
   const selection = $('navSelection');
   if (!selection) return;
   let gesture = null;
   let suppressClickUntil = 0;
   let rafId = 0;
+
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
 
   function getItems() {
     return [...nav.querySelectorAll('.nav-item')];
@@ -2497,7 +2502,47 @@ function setupNavSlide(nav) {
     return nearest;
   }
 
-  function renderPreview(clientX, clientY) {
+  function updateGlassLight(clientX, clientY, pillLeft, pillTop, pillWidth, pillHeight, navRect, vx = 0) {
+    const reduced = reducedMotionQuery.matches;
+    const barProgress = clamp((clientX - navRect.left) / Math.max(1, navRect.width), 0, 1);
+    const pillCenterX = navRect.left + pillLeft + pillWidth / 2;
+    const edgeOffsetPct = clamp(((clientX - pillCenterX) / Math.max(1, pillWidth)) * 55, -36, 36);
+    const parallaxPct = 22 + barProgress * 56;
+    const velLeadPct = reduced ? 0 : clamp(vx * 9, -14, 14);
+    const lightX = clamp(parallaxPct + edgeOffsetPct * 0.55 + velLeadPct, 10, 90);
+    const lightY = clamp(((clientY - (navRect.top + pillTop)) / Math.max(1, pillHeight)) * 100, 14, 86);
+
+    selection.style.setProperty('--glass-light-x', `${lightX.toFixed(1)}%`);
+    selection.style.setProperty('--glass-light-y', `${lightY.toFixed(1)}%`);
+    nav.style.setProperty('--nav-glow-x', `${(barProgress * 100).toFixed(1)}%`);
+  }
+
+  function applyPressFeedback(clientX, clientY) {
+    const items = getItems();
+    const active = nav.querySelector('.nav-item.active') || items[0];
+    if (!active || !items.length) return;
+    const navRect = nav.getBoundingClientRect();
+    const first = items[0];
+    const last = items[items.length - 1];
+    const width = active.offsetWidth;
+    const height = active.offsetHeight;
+    const minX = first.offsetLeft;
+    const maxX = last.offsetLeft + last.offsetWidth - width;
+    const activeCenterX = navRect.left + active.offsetLeft + width / 2;
+    const reduced = reducedMotionQuery.matches;
+    const nudgeX = reduced ? 0 : clamp((clientX - activeCenterX) * 0.12, -7, 7);
+    const targetX = clamp(active.offsetLeft + nudgeX, minX, maxX);
+
+    selection.style.width = `${width}px`;
+    selection.style.height = `${height}px`;
+    selection.style.transform = reduced
+      ? `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`
+      : `translate3d(${targetX.toFixed(2)}px, ${active.offsetTop}px, 0) scale(1.015)`;
+    selection.classList.add('ready');
+    updateGlassLight(clientX, clientY, targetX, active.offsetTop, width, height, navRect, 0);
+  }
+
+  function renderPreview(clientX, clientY, vx = 0) {
     const items = getItems();
     if (!items.length) return;
     const navRect = nav.getBoundingClientRect();
@@ -2509,13 +2554,21 @@ function setupNavSlide(nav) {
     const height = refItem.offsetHeight;
     const minX = first.offsetLeft;
     const maxX = last.offsetLeft + last.offsetWidth - width;
-    const clampedX = Math.max(minX, Math.min(maxX, clientX - navRect.left - width / 2));
+    const clampedX = clamp(clientX - navRect.left - width / 2, minX, maxX);
+
+    const reduced = reducedMotionQuery.matches;
+    const speed = Math.abs(vx);
+    const stretchX = reduced ? 1 : 1 + Math.min(0.065, speed * 0.032);
+    const stretchY = reduced ? 1 : 1 - Math.min(0.028, speed * 0.014);
 
     selection.style.width = `${width}px`;
     selection.style.height = `${height}px`;
-    selection.style.transform = `translate3d(${clampedX}px, ${refItem.offsetTop}px, 0)`;
+    selection.style.transform = reduced
+      ? `translate3d(${clampedX.toFixed(2)}px, ${refItem.offsetTop}px, 0)`
+      : `translate3d(${clampedX.toFixed(2)}px, ${refItem.offsetTop}px, 0) scaleX(${stretchX.toFixed(3)}) scaleY(${stretchY.toFixed(3)})`;
     selection.classList.add('ready');
 
+    updateGlassLight(clientX, clientY, clampedX, refItem.offsetTop, width, height, navRect, vx);
     nav.classList.toggle('is-outside', !hovered);
     items.forEach(item => item.classList.toggle('is-slide-target', item === hovered));
   }
@@ -2524,27 +2577,40 @@ function setupNavSlide(nav) {
     if (mobile.matches) event.preventDefault();
   });
 
+  nav.addEventListener('contextmenu', event => {
+    if (mobile.matches) event.preventDefault();
+  });
+
   nav.addEventListener('pointerdown', event => {
     if (!mobile.matches || !event.isPrimary || event.pointerType !== 'touch') return;
     const startItem = event.target.closest('.nav-item');
     if (!startItem) return;
+    const now = performance.now();
     gesture = {
       id: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       lastX: event.clientX,
       lastY: event.clientY,
+      lastTime: now,
+      vx: 0,
       moving: false,
       cancelled: false,
       captured: false,
     };
     nav.classList.add('is-pressing');
+    applyPressFeedback(event.clientX, event.clientY);
   });
 
   nav.addEventListener('pointermove', event => {
     if (!gesture || gesture.id !== event.pointerId || gesture.cancelled) return;
+    const now = performance.now();
+    const dt = Math.max(8, now - gesture.lastTime);
+    const instVx = (event.clientX - gesture.lastX) / dt;
+    gesture.vx = gesture.vx * 0.45 + instVx * 0.55;
     gesture.lastX = event.clientX;
     gesture.lastY = event.clientY;
+    gesture.lastTime = now;
 
     if (!gesture.moving) {
       const dx = Math.abs(event.clientX - gesture.startX);
@@ -2552,6 +2618,7 @@ function setupNavSlide(nav) {
       if (dy > 8 && dy > dx * 1.15) {
         gesture.cancelled = true;
         nav.classList.remove('is-pressing');
+        requestAnimationFrame(moveNavSelection);
         return;
       }
       if (dx < 6 || dx < dy) return;
@@ -2570,7 +2637,7 @@ function setupNavSlide(nav) {
       rafId = requestAnimationFrame(() => {
         rafId = 0;
         if (!gesture || !gesture.moving) return;
-        renderPreview(gesture.lastX, gesture.lastY);
+        renderPreview(gesture.lastX, gesture.lastY, gesture.vx);
       });
     }
   });
@@ -2598,7 +2665,10 @@ function setupNavSlide(nav) {
     nav.classList.remove('is-pressing', 'is-sliding', 'is-outside');
     nav.querySelectorAll('.nav-item.is-slide-target').forEach(item => item.classList.remove('is-slide-target'));
 
-    if (!moving || cancelled) return;
+    if (!moving || cancelled) {
+      requestAnimationFrame(moveNavSelection);
+      return;
+    }
 
     suppressClickUntil = performance.now() + 450;
     const dropX = Number.isFinite(event.clientX) && event.clientX !== 0 ? event.clientX : lastX;
