@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request as FastAPIRequest, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -23,6 +23,7 @@ from .db import Database
 from .device_profiles import DeviceProfileRegistry
 from .mqtt import BackendIngestor, PahoBackendBridge
 from .scheduler import AutoOffScheduler, next_recurring_run
+from .stt import SttError, SttService
 from .tts_normalize import normalize_vietnamese_tts
 from backend.simulator.cloud_demo import CloudDemoMeter
 
@@ -47,6 +48,18 @@ chatbot = ChatbotService(
     settings.gemini_model,
     profile_registry=profile_registry,
     web_control_enabled=lambda: settings.web_control_enabled,
+)
+stt_service = SttService(
+    enabled=settings.stt_enabled,
+    provider=settings.stt_provider,
+    api_key=settings.stt_api_key,
+    gemini_api_key=settings.gemini_api_key,
+    model=settings.stt_model,
+    max_bytes=settings.stt_max_bytes,
+    max_duration_seconds=settings.stt_max_duration_seconds,
+    timeout_seconds=settings.stt_timeout_seconds,
+    rate_limit_per_minute=settings.stt_rate_limit_per_minute,
+    rate_limit_per_day=settings.stt_rate_limit_per_day,
 )
 
 
@@ -742,4 +755,53 @@ def cancel_chat_draft(draft_id: str, body: dict) -> dict:
     if code != 200:
         raise HTTPException(status_code=code, detail=payload.get("detail", "Không thể hủy bản nháp"))
     return payload
+
+
+@app.get("/api/stt/status")
+def stt_status() -> dict:
+    return stt_service.status()
+
+
+@app.post("/api/stt/transcribe")
+async def transcribe_audio(
+    request: FastAPIRequest,
+    audio: UploadFile = File(...),
+    duration_sec: float | None = Form(default=None),
+) -> dict:
+    """Transcribe a short Vietnamese voice recording without logging audio or transcript."""
+    limit = stt_service.max_bytes
+    chunks: list[bytes] = []
+    total = 0
+    try:
+        while True:
+            chunk = await audio.read(65536)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > limit:
+                raise SttError(
+                    413,
+                    "stt_audio_too_large",
+                    f"Đoạn ghi âm vượt quá dung lượng tối đa ({limit / (1024 * 1024):.1f} MB). Hãy nói ngắn hơn.",
+                )
+            chunks.append(chunk)
+    except SttError as exc:
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.detail}) from exc
+    finally:
+        await audio.close()
+
+    audio_bytes = b"".join(chunks)
+    forwarded_for = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    client_ip = forwarded_for or (request.client.host if request.client else "unknown")
+
+    try:
+        return stt_service.transcribe(
+            audio_bytes=audio_bytes,
+            content_type=audio.content_type,
+            filename=audio.filename,
+            duration_sec=duration_sec,
+            client_key=client_ip,
+        )
+    except SttError as exc:
+        raise HTTPException(status_code=exc.status_code, detail={"code": exc.code, "message": exc.detail}) from exc
 

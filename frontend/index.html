@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=slg-global-1">
+  <link rel="stylesheet" href="/static/style.css?v=stt-fallback-1">
 </head>
 <body>
   <div class="app-shell">
@@ -232,12 +232,18 @@
                 <span id="voiceThinkingDots" class="voice-thinking-dots" hidden aria-hidden="true"><i></i><i></i><i></i></span>
               </div>
               <p id="voiceInterim" class="voice-interim" hidden></p>
+              <p id="voiceRecTimer" class="voice-rec-timer" hidden aria-live="off">00:00 / 00:20</p>
               <p id="voiceUserPrompt" class="voice-user-prompt" hidden></p>
+              <div id="voiceTranscriptReview" class="voice-transcript-review" hidden>
+                <label class="voice-review-label" for="voiceTranscriptInput">Nội dung đã nghe (có thể sửa trước khi gửi)</label>
+                <textarea id="voiceTranscriptInput" class="voice-review-input" rows="2" maxlength="400" placeholder="Nội dung câu hỏi…"></textarea>
+              </div>
               <div id="voiceReplyCard" class="voice-reply-card" hidden>
                 <div id="voiceReplyText" class="voice-reply-text"></div>
                 <div id="voiceReplyActions" class="voice-reply-actions" hidden></div>
               </div>
               <p id="voiceErrorText" class="voice-error-text" role="alert" hidden></p>
+              <p id="voicePrivacyNote" class="voice-privacy-note" hidden>Đoạn ghi âm ngắn (tối đa 20 giây) sẽ được gửi qua máy chủ để chuyển thành chữ.</p>
             </div>
           </div>
 
@@ -277,7 +283,19 @@
               <button type="button" class="voice-secondary-btn" data-voice-action="back-to-chat">Về cuộc trò chuyện</button>
             </div>
 
+            <div id="voiceCtrlRecording" class="voice-ctrl-group voice-ctrl-row" hidden>
+              <button id="voiceRecSendBtn" class="voice-primary-btn" type="button">Dừng và gửi</button>
+              <button id="voiceRecCancelBtn" class="voice-secondary-btn" type="button">Hủy</button>
+            </div>
+
+            <div id="voiceCtrlReview" class="voice-ctrl-group voice-ctrl-row" hidden>
+              <button id="voiceSendTranscriptBtn" class="voice-primary-btn" type="button">Gửi câu hỏi</button>
+              <button id="voiceReRecordBtn" class="voice-secondary-btn" type="button">Ghi lại</button>
+              <button type="button" class="voice-ghost-btn" data-voice-action="keyboard-input">Nhập bằng bàn phím</button>
+            </div>
+
             <div id="voiceCtrlError" class="voice-ctrl-group voice-ctrl-row" hidden>
+              <button id="voiceRecordFallbackBtn" class="voice-primary-btn" type="button" hidden>Ghi âm và gửi</button>
               <button id="voiceRetryBtn" class="voice-primary-btn" type="button">Thử lại</button>
               <button id="voiceKeyboardBtn" class="voice-secondary-btn" type="button">Nhập bằng bàn phím</button>
             </div>
@@ -308,6 +326,6 @@
     </section>
   </div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=voice-fix-2"></script>
+  <script src="/static/app.js?v=stt-fallback-1"></script>
 </body>
 </html>

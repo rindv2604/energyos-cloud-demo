@@ -41,6 +41,15 @@ class Settings:
     ollama_url: str = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
     ollama_model: str = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
     ollama_timeout_seconds: float = float(os.getenv("OLLAMA_TIMEOUT_SECONDS", "4"))
+    stt_enabled: bool = _bool("STT_ENABLED", True)
+    stt_provider: str = os.getenv("STT_PROVIDER", "groq").strip().lower()
+    stt_api_key: str = os.getenv("STT_API_KEY", "").strip()
+    stt_model: str = os.getenv("STT_MODEL", "").strip()
+    stt_max_bytes: int = int(os.getenv("STT_MAX_BYTES", str(3 * 1024 * 1024)))
+    stt_max_duration_seconds: int = int(os.getenv("STT_MAX_DURATION_SECONDS", "20"))
+    stt_timeout_seconds: float = float(os.getenv("STT_TIMEOUT_SECONDS", "25"))
+    stt_rate_limit_per_minute: int = int(os.getenv("STT_RATE_LIMIT_PER_MINUTE", "8"))
+    stt_rate_limit_per_day: int = int(os.getenv("STT_RATE_LIMIT_PER_DAY", "120"))
 
 
 settings = Settings()
