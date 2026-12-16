@@ -4242,6 +4242,7 @@ footer a {
 .voice-reply-card[hidden],
 .voice-reply-actions[hidden],
 .voice-error-text[hidden],
+.voice-ctrl-group button[hidden],
 .voice-ctrl-group[hidden] {
   display: none !important;
 }

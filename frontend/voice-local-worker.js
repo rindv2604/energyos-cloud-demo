@@ -12,16 +12,22 @@ const modelFiles = {
 };
 let recognizer;
 let stream;
+let session;
 let preview = '';
 let listened = 0;
 
+function send(type, fields = {}) {
+  postMessage({ type, session, ...fields });
+}
+
 async function prepare() {
   const runtime = await initASRModule();
-  const cache = await caches.open('energyos-voice-model').catch(() => null);
+  const cache = await self.caches?.open('energyos-voice-model').catch(() => null);
   const files = Object.entries(modelFiles);
   for (const [index, [filename, size]] of files.entries()) {
     const url = modelRoot + filename;
-    const cached = await cache?.match(url);
+    const cached = await cache?.match(url).catch(() => null);
+    if (!cached) send('download', { index: index + 1, total: files.length });
     const response = cached || await fetch(url, { credentials: 'omit' });
     if (!response.ok) throw new Error(`Model HTTP ${response.status}`);
     const bytes = await response.arrayBuffer();
@@ -31,8 +37,8 @@ async function prepare() {
       await cache.put(url, new Response(bytes)).catch(() => {});
     }
     runtime.FS_createDataFile('/', filename, new Uint8Array(bytes), true, false, true);
-    postMessage({ type: 'progress', loaded: index + 1, total: files.length });
   }
+  send('initializing');
   recognizer = createOnlineRecognizer(runtime, {
     modelConfig: {
       transducer: {
@@ -51,8 +57,6 @@ async function prepare() {
     enableEndpoint: 1,
     rule2MinTrailingSilence: 1.2,
   });
-  stream = recognizer.createStream();
-  postMessage({ type: 'ready' });
 }
 
 function decode() {
@@ -65,26 +69,35 @@ function finish() {
   const transcript = decode();
   stream.free();
   stream = null;
-  recognizer.free();
-  postMessage({ type: 'final', transcript });
+  send('final', { transcript });
 }
 
 self.onmessage = async ({ data }) => {
   try {
-    if (data.type === 'prepare') {
-      await prepare();
+    if (data.type === 'start') {
+      session = data.session;
+      if (!recognizer) await prepare();
+      stream = recognizer.createStream();
+      preview = '';
+      listened = 0;
+      send('ready');
+    } else if (data.session !== session) {
+      return;
+    } else if (data.type === 'stop') {
+      stream?.free();
+      stream = null;
     } else if (data.type === 'samples' && stream) {
       stream.acceptWaveform(data.rate, data.pcm);
       listened += data.pcm.length / data.rate;
       const text = decode();
       if (text && text !== preview) {
         preview = text;
-        postMessage({ type: 'partial', text });
+        send('partial', { text });
       }
       if ((text && recognizer.isEndpoint(stream)) || (!preview && listened >= 10) || listened >= 25) finish();
     }
   } catch (error) {
     console.warn('EnergyOS local speech recognition:', error.message);
-    postMessage({ type: 'error' });
+    send('error');
   }
 };

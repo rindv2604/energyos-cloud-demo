@@ -57,8 +57,36 @@ let remoteTtsAudio = null;
 let remoteTtsAbort = null;
 let remoteTtsRun = 0;
 let localVoiceAttempt = null;
+let warmVoiceWorker = null;
+let warmVoiceTimer;
 let preferLocalVoice = false;
 let localVoiceBundle;
+const voicePreferenceKey = 'energyos_voice_engine';
+
+function rememberVoiceEngine(local) {
+  preferLocalVoice = local;
+  try {
+    localStorage.setItem(voicePreferenceKey, local ? 'device' : 'browser');
+  } catch (_) { /* This tab can still remember the selection. */ }
+}
+
+async function restoreVoiceEngine() {
+  try {
+    const choice = localStorage.getItem(voicePreferenceKey);
+    if (choice) {
+      preferLocalVoice = choice === 'device';
+      return;
+    }
+    // The previous version only left a model cache after an explicit download.
+    if (!await window.caches?.has('energyos-voice-model')) return;
+    const cache = await caches.open('energyos-voice-model');
+    const paths = (await cache.keys()).map(request => new URL(request.url).pathname);
+    const files = ['encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt'];
+    if (files.every(file => paths.some(path => path.endsWith('/streaming/int8/' + file))) &&
+        !localStorage.getItem(voicePreferenceKey)) rememberVoiceEngine(true);
+  } catch (_) { /* Storage can be restricted in private browsing. */ }
+}
+restoreVoiceEngine();
 
 const voiceSession = {
   viewActive: false,
@@ -1139,7 +1167,9 @@ function mapSpeechErrorMessage(code) {
 
 function mapSpeechErrorDetail(code) {
   return ({
-    'not-allowed': 'Bấm biểu tượng khóa hoặc cài đặt trang của trình duyệt, bật quyền Micro cho EnergyOS rồi bấm Thử lại.',
+    'not-allowed': /Android/i.test(navigator.userAgent)
+      ? 'Trong Chrome, chạm biểu tượng bên trái địa chỉ → Quyền → Micrô → Cho phép. Nếu vẫn bị chặn, mở Cài đặt điện thoại → Ứng dụng → Chrome → Quyền → Micrô, rồi bấm Thử lại.'
+      : 'Cho phép trang EnergyOS dùng micro trong cài đặt trang và kiểm tra quyền micro của trình duyệt trong cài đặt thiết bị. Sau đó bấm Thử lại.',
     'service-not-allowed': 'Hãy mở trực tiếp EnergyOS bằng Chrome hoặc Safari thay vì trình duyệt tích hợp trong ứng dụng (Zalo, Messenger, Facebook).',
     'audio-capture': 'Kiểm tra thiết bị có micro hoạt động và không bị ứng dụng khác chiếm dụng, sau đó bấm Thử lại.',
     'no-speech': 'Bấm Thử lại và nói rõ, gần micro hơn (ví dụ: “Công suất hiện tại bao nhiêu?”).',
@@ -1149,7 +1179,26 @@ function mapSpeechErrorDetail(code) {
   })[code] || 'Thử lại trên Chrome/Safari mở trực tiếp, hoặc bấm Nhập bằng bàn phím và dùng micro trên bàn phím điện thoại.';
 }
 
-function renderVoiceFailure(sid, code, useDeviceVoice) {
+async function renderVoiceFailure(sid, code, useDeviceVoice) {
+  if (code === 'not-allowed') {
+    let permission;
+    try {
+      permission = (await navigator.permissions.query({ name: 'microphone' })).state;
+    } catch (_) { /* Some browsers only report permission through getUserMedia. */ }
+    if (sid !== voiceSession.id || !voiceSession.viewActive) return;
+    if (permission !== 'denied') {
+      const offerLocalVoice = await hasLocalVoiceBundle();
+      if (sid !== voiceSession.id || !voiceSession.viewActive) return;
+      if (offerLocalVoice) {
+        renderVoiceView('error', {
+          status: 'Trình duyệt chưa mở được nhận giọng',
+          errorDetail: 'Chọn Nhận giọng trên thiết bị và cho phép dùng micro khi được hỏi. Bộ tiếng Việt cần khoảng 100 MB ở lần tải đầu.',
+          offerLocalVoice: true,
+        });
+        return;
+      }
+    }
+  }
   const status = mapSpeechErrorMessage(code);
   renderVoiceView('error', { status, errorDetail: mapSpeechErrorDetail(code) });
   if (!['network', 'open-timeout', 'service-not-allowed', 'no-speech', 'unsupported', 'ctor-failed'].includes(code)) return;
@@ -1178,11 +1227,25 @@ function hasLocalVoiceBundle() {
   return localVoiceBundle;
 }
 
-function releaseLocalVoice() {
+function discardWarmVoice() {
+  clearTimeout(warmVoiceTimer);
+  warmVoiceWorker?.terminate();
+  warmVoiceWorker = null;
+}
+
+function releaseLocalVoice(reuse = true) {
   if (!localVoiceAttempt) return;
-  const { worker, context, input, microphone, worklet } = localVoiceAttempt;
+  const { worker, context, input, microphone, worklet, ready, sid } = localVoiceAttempt;
   localVoiceAttempt = null;
-  worker?.terminate();
+  if (worker && ready && reuse) {
+    worker.onmessage = null;
+    worker.onerror = discardWarmVoice;
+    worker.postMessage({ type: 'stop', session: sid });
+    warmVoiceWorker = worker;
+    warmVoiceTimer = setTimeout(discardWarmVoice, 90000);
+  } else {
+    worker?.terminate();
+  }
   input?.disconnect();
   worklet?.disconnect();
   worklet?.port.close();
@@ -1190,67 +1253,76 @@ function releaseLocalVoice() {
   context?.close().catch(() => {});
 }
 
-function startLocalVoice() {
+async function startLocalVoice() {
   const sid = voiceSession.id;
-  const attempt = {};
+  const attempt = { sid };
   localVoiceAttempt = attempt;
   const active = () => sid === voiceSession.id && localVoiceAttempt === attempt && voiceSession.viewActive;
   const fail = (code) => {
     if (!active()) return;
     clearVoiceTimers();
-    releaseLocalVoice();
+    releaseLocalVoice(false);
     const microphoneError = code === 'not-allowed' || code === 'audio-capture';
-    if (!microphoneError) preferLocalVoice = false;
+    if (!microphoneError) rememberVoiceEngine(false);
     renderVoiceView('error', {
       status: microphoneError ? mapSpeechErrorMessage(code) : 'Chưa mở được bộ nhận giọng trên thiết bị',
-      errorDetail: microphoneError ? mapSpeechErrorDetail(code) : 'Kiểm tra mạng để tải bộ tiếng Việt, rồi bấm Nhận giọng trên thiết bị để thử lại.',
+      errorDetail: microphoneError ? mapSpeechErrorDetail(code) : 'Bấm Thử lại để dùng nhận giọng của trình duyệt hoặc chọn Nhận giọng trên thiết bị để mở lại bộ tiếng Việt.',
       offerLocalVoice: !microphoneError,
     });
   };
 
-  renderVoiceView('opening', { status: 'Đang chuẩn bị bộ nhận giọng tiếng Việt…' });
-  voiceSession.openTimer = setTimeout(() => fail(), 120000);
+  renderVoiceView('opening', { status: 'Đang mở micro…' });
   try {
     attempt.context = new AudioContext();
     const resumed = attempt.context.resume().then(() => true, () => false);
-    const worker = new Worker('/static/voice-local-worker.js', { type: 'module' });
+    // Request permission in the tap handler, before any network or WASM work.
+    const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (!active()) {
+      microphone.getTracks().forEach(track => track.stop());
+      return;
+    }
+    attempt.microphone = microphone;
+    const track = microphone.getAudioTracks()[0];
+    track.enabled = false;
+    track.onended = () => fail('audio-capture');
+    voiceSession.openTimer = setTimeout(() => fail(), 120000);
+    const context = attempt.context;
+    await context.audioWorklet.addModule('/static/voice-local-mic.js');
+    if (!await resumed) throw new Error('AudioContext unavailable');
+    if (!active()) return;
+    clearTimeout(warmVoiceTimer);
+    const worker = warmVoiceWorker || new Worker('/static/voice-local-worker.js?v=2', { type: 'module' });
+    warmVoiceWorker = null;
     attempt.worker = worker;
+    setText('voiceStatus', 'Đang mở bộ tiếng Việt…');
     worker.onerror = () => fail();
-    worker.onmessage = async ({ data }) => {
-      if (!active()) return;
-      if (data.type === 'progress') {
-        setText('voiceStatus', `Đang chuẩn bị bộ tiếng Việt (${data.loaded}/${data.total})…`);
-      } else if (data.type === 'ready') {
+    worker.onmessage = ({ data }) => {
+      if (!active() || data.session !== sid) return;
+      if (data.type === 'download') {
+        setText('voiceStatus', `Đang tải bộ tiếng Việt (${data.index}/${data.total})…`);
+      } else if (data.type === 'initializing') {
+        setText('voiceStatus', 'Đang khởi động nhận giọng…');
         clearVoiceTimers();
-        renderVoiceView('opening', { status: 'Đang mở micro…' });
+        voiceSession.openTimer = setTimeout(() => fail(), 30000);
+      } else if (data.type === 'ready') {
         try {
-          const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
-          if (!active()) {
-            microphone.getTracks().forEach(track => track.stop());
-            return;
-          }
-          attempt.microphone = microphone;
-          voiceSession.openTimer = setTimeout(() => fail(), 10000);
-          const context = attempt.context;
-          await context.audioWorklet.addModule('/static/voice-local-mic.js');
-          if (!await resumed) throw new Error('AudioContext unavailable');
-          if (!active()) return;
+          attempt.ready = true;
+          track.enabled = true;
           const input = context.createMediaStreamSource(microphone);
           const worklet = new AudioWorkletNode(context, 'energy-voice-mic');
           attempt.input = input;
           attempt.worklet = worklet;
           worklet.onprocessorerror = () => fail();
           worklet.port.onmessage = ({ data: pcm }) => {
-            if (active()) worker.postMessage({ type: 'samples', rate: context.sampleRate, pcm }, [pcm.buffer]);
+            if (active()) worker.postMessage({ type: 'samples', session: sid, rate: context.sampleRate, pcm }, [pcm.buffer]);
           };
           input.connect(worklet);
           worklet.connect(context.destination);
           clearVoiceTimers();
           renderVoiceView('listening', { status: 'Đang nghe trên thiết bị…' });
           voiceSession.listenTimer = setTimeout(() => fail(), 35000);
-        } catch (error) {
-          const micCode = { NotAllowedError: 'not-allowed', NotFoundError: 'audio-capture', NotReadableError: 'audio-capture' }[error.name];
-          fail(micCode);
+        } catch (_) {
+          fail('audio-capture');
         }
       } else if (data.type === 'partial') {
         voiceSession.interimTranscript = data.text;
@@ -1270,11 +1342,20 @@ function startLocalVoice() {
         fail();
       }
     };
-    worker.postMessage({ type: 'prepare' });
-  } catch (_) {
-    fail();
+    worker.postMessage({ type: 'start', session: sid });
+  } catch (error) {
+    const micCode = { NotAllowedError: 'not-allowed', NotFoundError: 'audio-capture', NotReadableError: 'audio-capture' }[error.name];
+    fail(micCode);
   }
 }
+
+window.addEventListener('pagehide', () => {
+  if (localVoiceAttempt) {
+    stopAllVoiceAndAudio();
+    renderVoiceView('idle', { status: 'Đã dừng nghe' });
+  }
+  discardWarmVoice();
+});
 
 async function installVietnamesePack() {
   const sid = voiceSession.id;
@@ -1477,15 +1558,12 @@ function startVoiceListening() {
   try {
     voiceSession.recognitionActive = true;
     recognition.start();
-  } catch (_) {
+  } catch (error) {
     clearVoiceTimers();
     voiceSession.recognitionActive = false;
     voiceSession.recognition = null;
     voiceSession.errorContext = 'mic';
-    renderVoiceView('error', {
-      status: 'Không mở được micro',
-      errorDetail: mapSpeechErrorDetail('default'),
-    });
+    renderVoiceFailure(sid, error.name === 'NotAllowedError' ? 'not-allowed' : 'ctor-failed', useDeviceVoice);
   }
 }
 
@@ -1600,7 +1678,7 @@ function setupVoiceInput() {
   });
 
   $('voiceLocalBtn')?.addEventListener('click', () => {
-    preferLocalVoice = true;
+    rememberVoiceEngine(true);
     startVoiceListening();
   });
 
