@@ -2382,7 +2382,15 @@ async function refresh() {
   } catch (error) { toast('Không kết nối được backend. Kiểm tra server FastAPI.'); $('connectionBadge').className = 'connection-badge stale'; setText('connectionText', 'Backend offline'); } finally { setTimeout(() => $('refreshBtn').classList.remove('rotating'), 400); }
 }
 
-document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => { document.querySelectorAll('.filter').forEach(item => item.classList.remove('active')); button.classList.add('active'); state.filter = button.dataset.filter; renderAlerts(); }));
+function selectAlertFilterButton(button) {
+  if (!button) return;
+  document.querySelectorAll('.filter').forEach(item => item.classList.remove('active'));
+  button.classList.add('active');
+  state.filter = button.dataset.filter;
+  renderAlerts();
+  button.closest('.alert-filters')?.__syncSegPill?.();
+}
+document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => selectAlertFilterButton(button)));
 $('loadMoreAlerts').addEventListener('click', loadMoreAlerts);
 $('markAllAlertsRead').addEventListener('click', markAllAlertsRead);
 $('clearAlertLog').addEventListener('click', clearAlertLog);
@@ -2731,53 +2739,341 @@ window.addEventListener('scroll', () => {
   });
 }, { passive: true });
 
+function setupSegmentedScrub(container, { itemSelector, activeSelector, onSelect }) {
+  if (!container || container.dataset.slgSegBound === '1') return;
+  container.dataset.slgSegBound = '1';
+  container.classList.add('slg-seg-group');
+
+  const pill = document.createElement('span');
+  pill.className = 'slg-seg-pill';
+  pill.setAttribute('aria-hidden', 'true');
+  container.prepend(pill);
+
+  const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+  let gesture = null;
+  let suppressClickUntil = 0;
+  let rafId = 0;
+
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  function getItems() {
+    return [...container.querySelectorAll(itemSelector)].filter(el => !el.disabled && el.offsetParent !== null);
+  }
+
+  function syncPill() {
+    if (container.classList.contains('is-sliding')) return;
+    const active = container.querySelector(activeSelector);
+    if (!active || active.offsetParent === null) {
+      pill.classList.remove('ready');
+      container.classList.remove('has-seg-pill');
+      return;
+    }
+    container.classList.add('has-seg-pill');
+    pill.style.width = `${active.offsetWidth}px`;
+    pill.style.height = `${active.offsetHeight}px`;
+    pill.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+    pill.classList.add('ready');
+  }
+
+  container.__syncSegPill = () => requestAnimationFrame(syncPill);
+
+  function findTarget(clientX, clientY) {
+    const rect = container.getBoundingClientRect();
+    if (
+      clientY < rect.top - 10 ||
+      clientY > rect.bottom + 14 ||
+      clientX < rect.left - 12 ||
+      clientX > rect.right + 12
+    ) {
+      return null;
+    }
+    const items = getItems();
+    if (!items.length) return null;
+    let nearest = items[0];
+    let minDist = Infinity;
+    for (const item of items) {
+      const r = item.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const dist = Math.hypot(clientX - cx, (clientY - cy) * 1.4);
+      if (dist < minDist) {
+        minDist = dist;
+        nearest = item;
+      }
+    }
+    return nearest;
+  }
+
+  function updatePillLight(clientX, clientY, pillLeft, pillTop, pillWidth, pillHeight, boxRect) {
+    const barProgress = clamp((clientX - boxRect.left) / Math.max(1, boxRect.width), 0, 1);
+    const pillCenterX = boxRect.left + pillLeft + pillWidth / 2;
+    const edgeOffsetPct = clamp(((clientX - pillCenterX) / Math.max(1, pillWidth)) * 55, -34, 34);
+    const lightX = clamp(22 + barProgress * 56 + edgeOffsetPct * 0.5, 10, 90);
+    const lightY = clamp(((clientY - (boxRect.top + pillTop)) / Math.max(1, pillHeight)) * 100, 14, 86);
+    pill.style.setProperty('--glass-light-x', `${lightX.toFixed(1)}%`);
+    pill.style.setProperty('--glass-light-y', `${lightY.toFixed(1)}%`);
+  }
+
+  function renderScrub(clientX, clientY) {
+    const items = getItems();
+    if (!items.length) return;
+    const boxRect = container.getBoundingClientRect();
+    const hovered = findTarget(clientX, clientY);
+    const refItem = hovered || container.querySelector(activeSelector) || items[0];
+    const width = refItem.offsetWidth;
+    const height = refItem.offsetHeight;
+
+    // Restrict horizontal clamping to items on the same visual row as refItem
+    const rowItems = items.filter(el => Math.abs(el.offsetTop - refItem.offsetTop) < 10);
+    const rowFirst = rowItems[0] || items[0];
+    const rowLast = rowItems[rowItems.length - 1] || items[items.length - 1];
+    const minX = rowFirst.offsetLeft;
+    const maxX = rowLast.offsetLeft + rowLast.offsetWidth - width;
+    const clampedX = clamp(clientX - boxRect.left - width / 2, minX, maxX);
+
+    pill.style.width = `${width}px`;
+    pill.style.height = `${height}px`;
+    pill.style.transform = `translate3d(${clampedX.toFixed(2)}px, ${refItem.offsetTop}px, 0)`;
+    pill.classList.add('ready');
+
+    updatePillLight(clientX, clientY, clampedX, refItem.offsetTop, width, height, boxRect);
+    container.classList.toggle('is-outside', !hovered);
+    items.forEach(item => item.classList.toggle('is-scrub-preview', item === hovered));
+  }
+
+  container.addEventListener('dragstart', e => e.preventDefault());
+  container.addEventListener('contextmenu', e => {
+    if (matchMedia('(max-width: 900px)').matches) e.preventDefault();
+  });
+
+  container.addEventListener('pointerdown', event => {
+    if (!event.isPrimary) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const item = event.target.closest(itemSelector);
+    if (!item || item.disabled || !container.contains(item)) return;
+    suppressClickUntil = 0;
+    gesture = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      moving: false,
+      cancelled: false,
+      captured: false,
+    };
+    container.classList.add('is-pressing');
+    const boxRect = container.getBoundingClientRect();
+    const active = container.querySelector(activeSelector) || item;
+    if (active) {
+      updatePillLight(event.clientX, event.clientY, active.offsetLeft, active.offsetTop, active.offsetWidth, active.offsetHeight, boxRect);
+    }
+  });
+
+  container.addEventListener('pointermove', event => {
+    if (!gesture || gesture.id !== event.pointerId || gesture.cancelled) return;
+    gesture.lastX = event.clientX;
+    gesture.lastY = event.clientY;
+    if (!gesture.moving) {
+      const dx = Math.abs(event.clientX - gesture.startX);
+      const dy = Math.abs(event.clientY - gesture.startY);
+      if (dy > 8 && dy > dx * 1.15) {
+        gesture.cancelled = true;
+        container.classList.remove('is-pressing');
+        return;
+      }
+      if (dx < 6 || dx < dy) return;
+      gesture.moving = true;
+      container.classList.remove('is-pressing');
+      container.classList.add('is-sliding');
+      try {
+        container.setPointerCapture(event.pointerId);
+        gesture.captured = true;
+      } catch (_) {
+        gesture.captured = false;
+      }
+    }
+    if (!rafId) {
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if (!gesture || !gesture.moving) return;
+        renderScrub(gesture.lastX, gesture.lastY);
+      });
+    }
+  });
+
+  container.addEventListener('touchmove', event => {
+    if (gesture?.moving) event.preventDefault();
+  }, { passive: false });
+
+  function finish(event) {
+    if (event.type === 'lostpointercapture' && event.target !== container) return;
+    if (!gesture || gesture.id !== event.pointerId) return;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    const { id, moving, cancelled, captured, lastX, lastY } = gesture;
+    gesture = null;
+    if (captured && typeof container.hasPointerCapture === 'function' && container.hasPointerCapture(id)) {
+      try { container.releasePointerCapture(id); } catch (_) {}
+    }
+    container.classList.remove('is-pressing', 'is-sliding', 'is-outside');
+    container.querySelectorAll('.is-scrub-preview').forEach(el => el.classList.remove('is-scrub-preview'));
+
+    if (!moving || cancelled) return;
+    if (event.type === 'pointerup') suppressClickUntil = performance.now() + 420;
+
+    const dropX = Number.isFinite(event.clientX) && event.clientX !== 0 ? event.clientX : lastX;
+    const dropY = Number.isFinite(event.clientY) && event.clientY !== 0 ? event.clientY : lastY;
+    const target = event.type === 'pointerup' ? findTarget(dropX, dropY) : null;
+    if (target) {
+      onSelect(target);
+      requestAnimationFrame(syncPill);
+    } else {
+      requestAnimationFrame(syncPill);
+    }
+  }
+
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    container.addEventListener(type, finish);
+  }
+
+  container.addEventListener('click', event => {
+    if (performance.now() < suppressClickUntil && event.detail !== 0) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => requestAnimationFrame(syncPill)).observe(container);
+  }
+  requestAnimationFrame(syncPill);
+}
+
+const alertFiltersEl = document.querySelector('.alert-filters');
+if (alertFiltersEl) {
+  setupSegmentedScrub(alertFiltersEl, {
+    itemSelector: '.filter',
+    activeSelector: '.filter.active',
+    onSelect: button => selectAlertFilterButton(button),
+  });
+}
+
 function setupTactileInteractions() {
-  const selector = 'button:not(#assistantFab):not(.rule-toggle):not(.lg-wheel-item), a.outline-btn, a.nav-item';
+  const selector = 'button:not(.rule-toggle):not(.lg-wheel-item):not(.lg-select-option), a.outline-btn, a.nav-item';
   let activeEl = null;
+  let activePointerId = null;
   let draggedOut = false;
   let suppressClickEl = null;
   let suppressClickUntil = 0;
+  let pressRaf = 0;
+  let pendingCoords = null;
+
+  function setPressCoords(el, clientX, clientY) {
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+    const py = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
+    el.style.setProperty('--press-x', `${px.toFixed(1)}%`);
+    el.style.setProperty('--press-y', `${py.toFixed(1)}%`);
+  }
 
   document.addEventListener('pointerdown', event => {
     if (!event.isPrimary) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const target = event.target.closest(selector);
-    if (!target || target.disabled) return;
+    if (!target || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
     if (event.pointerType === 'touch' && target.matches('.nav-item') && matchMedia('(max-width: 900px)').matches) return;
+    if (target.closest('.slg-seg-group')) return;
+
+    suppressClickEl = null;
     activeEl = target;
+    activePointerId = event.pointerId;
     draggedOut = false;
-    activeEl.classList.add('is-pressed');
+    if (!target.matches('#assistantFab')) target.classList.add('slg-surface');
+    setPressCoords(target, event.clientX, event.clientY);
+    target.classList.add('is-pressed');
   });
 
   document.addEventListener('pointermove', event => {
-    if (!activeEl) return;
+    if (!activeEl || (activePointerId !== null && event.pointerId !== activePointerId)) return;
+    if (activeEl.disabled || activeEl.getAttribute('aria-disabled') === 'true') {
+      activeEl.classList.remove('is-pressed');
+      activeEl = null;
+      activePointerId = null;
+      return;
+    }
     const rect = activeEl.getBoundingClientRect();
-    const pad = event.pointerType === 'touch' ? 12 : 4;
+    const pad = event.pointerType === 'touch' ? 10 : 4;
     const inside = event.clientX >= rect.left - pad && event.clientX <= rect.right + pad
       && event.clientY >= rect.top - pad && event.clientY <= rect.bottom + pad;
     if (!inside) {
       draggedOut = true;
       activeEl.classList.remove('is-pressed');
+      return;
+    }
+    if (!draggedOut) {
+      pendingCoords = { el: activeEl, x: event.clientX, y: event.clientY };
+      if (!pressRaf) {
+        pressRaf = requestAnimationFrame(() => {
+          pressRaf = 0;
+          if (!pendingCoords || !activeEl || pendingCoords.el !== activeEl) return;
+          setPressCoords(pendingCoords.el, pendingCoords.x, pendingCoords.y);
+          pendingCoords = null;
+        });
+      }
     }
   });
 
-  const release = () => {
+  const release = event => {
     if (!activeEl) return;
-    activeEl.classList.remove('is-pressed');
-    if (draggedOut) {
-      suppressClickEl = activeEl;
-      suppressClickUntil = performance.now() + 260;
+    if (event && event.pointerId !== undefined && activePointerId !== null && event.pointerId !== activePointerId) return;
+    if (pressRaf) {
+      cancelAnimationFrame(pressRaf);
+      pressRaf = 0;
+      pendingCoords = null;
+    }
+    const el = activeEl;
+    const wasDraggedOut = draggedOut || event?.type === 'pointercancel';
+    el.classList.remove('is-pressed');
+    if (wasDraggedOut && !el.matches('#assistantFab')) {
+      suppressClickEl = el;
+      suppressClickUntil = performance.now() + 360;
     }
     activeEl = null;
+    activePointerId = null;
     draggedOut = false;
   };
 
   window.addEventListener('pointerup', release);
   window.addEventListener('pointercancel', release);
+  window.addEventListener('blur', () => release());
+
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const target = document.activeElement?.closest?.(selector);
+    if (!target || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
+    if (!target.matches('#assistantFab')) target.classList.add('slg-surface');
+    target.style.setProperty('--press-x', '50%');
+    target.style.setProperty('--press-y', '50%');
+    target.classList.add('is-pressed');
+  });
+
+  document.addEventListener('keyup', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    document.querySelectorAll('.is-pressed').forEach(el => {
+      if (el !== activeEl) el.classList.remove('is-pressed');
+    });
+  });
 
   document.addEventListener('click', event => {
     if (!suppressClickEl || performance.now() > suppressClickUntil) return;
-    if (event.target.closest(selector) === suppressClickEl) {
+    if (event.target.closest(selector) === suppressClickEl && event.detail !== 0) {
       event.preventDefault();
       event.stopImmediatePropagation();
       suppressClickEl = null;
@@ -3901,6 +4197,11 @@ function buildDateRangeSection(draft) {
     presetsRow.appendChild(btn);
   });
   wrap.appendChild(presetsRow);
+  setupSegmentedScrub(presetsRow, {
+    itemSelector: '.lg-range-preset-btn',
+    activeSelector: '.lg-range-preset-btn.is-active',
+    onSelect: btn => btn.click(),
+  });
 
   // Month navigation header
   const isMobile = window.innerWidth <= 650;

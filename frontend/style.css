@@ -251,7 +251,7 @@ input:focus-visible {
 button:active:not(:disabled):not(.assistant-fab):not(.rule-toggle):not(.voice-circle-btn):not(.lg-select-trigger):not(.lg-select-option):not(.lg-wheel-item) {
   transition-duration: var(--dur-press);
   transition-timing-function: var(--ease-press);
-  transform: scale(0.97);
+  transform: scale(0.98);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), var(--shadow-press);
 }
 
@@ -5845,5 +5845,233 @@ footer a {
 @media (prefers-reduced-motion: reduce) {
   .main-nav.is-sliding .nav-item.is-slide-target .nav-icon {
     transform: none;
+  }
+  .slg-surface.is-pressed:not(:disabled),
+  .assistant-fab.is-pressed:not(:disabled),
+  .slg-seg-group.is-pressing .slg-seg-pill,
+  .slg-seg-group.is-sliding .slg-seg-pill {
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   Global Soft Light Glass Press System & Segmented Scrubbing
+   ========================================================================== */
+.slg-surface {
+  --press-x: 50%;
+  --press-y: 50%;
+  --slg-glow-rgb: 214, 196, 255;
+  --slg-glow-core-rgb: 255, 255, 255;
+  --slg-glow-alpha: 0.4;
+  --slg-glow-size: 92px;
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 190ms ease,
+    border-color 180ms ease,
+    background 180ms ease,
+    color 180ms ease,
+    opacity 180ms ease;
+}
+
+.slg-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle var(--slg-glow-size) at var(--press-x) var(--press-y),
+    rgba(var(--slg-glow-core-rgb), calc(var(--slg-glow-alpha) * 0.95)) 0%,
+    rgba(var(--slg-glow-rgb), var(--slg-glow-alpha)) 34%,
+    rgba(var(--slg-glow-rgb), calc(var(--slg-glow-alpha) * 0.18)) 64%,
+    transparent 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 190ms ease;
+  z-index: 0;
+}
+
+.slg-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
+.slg-surface.is-pressed:not(:disabled) {
+  transition-duration: 90ms;
+  transform: scale(0.98);
+  border-color: rgba(var(--slg-glow-rgb), 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 4px 16px rgba(var(--slg-glow-rgb), 0.22);
+}
+
+.slg-surface.is-pressed:not(:disabled)::after {
+  opacity: 1;
+  transition: opacity 80ms ease;
+}
+
+/* Role-based Soft Light Glass tints */
+.slg-surface.scenario-add-btn,
+.slg-surface.schedule-btn,
+.slg-surface.lg-picker-btn.primary,
+.slg-surface.voice-primary-btn,
+.slg-surface.chat-confirm.confirm,
+.slg-surface.composer-btn.send {
+  --slg-glow-rgb: 232, 218, 255;
+  --slg-glow-alpha: 0.46;
+}
+
+.slg-surface.danger-outline,
+.slg-surface.alert-action-btn.danger,
+.slg-surface.rule-icon-btn.danger,
+.slg-surface.control-btn.off,
+.slg-surface.schedule-cancel-btn,
+.slg-surface.schedule-delete-btn,
+.slg-surface.chat-confirm.cancel {
+  --slg-glow-rgb: 255, 138, 160;
+  --slg-glow-core-rgb: 255, 228, 236;
+  --slg-glow-alpha: 0.42;
+}
+
+.slg-surface.control-btn.on {
+  --slg-glow-rgb: 118, 240, 196;
+  --slg-glow-core-rgb: 224, 255, 244;
+  --slg-glow-alpha: 0.4;
+}
+
+/* Reduced glow intensity & radius for compact / icon buttons */
+.slg-surface.icon-btn,
+.slg-surface.rule-icon-btn,
+.slg-surface.assistant-hdr-btn,
+.slg-surface.composer-btn,
+.slg-surface.lg-cal-nav-btn,
+.slg-surface.lg-cal-day,
+.slg-surface.tts-speed-btn {
+  --slg-glow-size: 54px;
+  --slg-glow-alpha: 0.32;
+}
+
+/* Floating assistant cloud button press feedback (no overflow:hidden clipping) */
+.assistant-fab.is-pressed:not(:disabled) {
+  transform: scale(0.96);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 6px 24px rgba(176, 148, 255, 0.44);
+}
+
+/* Segmented Soft Light Glass scrubbing groups (alert filters & date-range presets) */
+.slg-seg-group {
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.slg-seg-group.is-sliding {
+  touch-action: none;
+}
+
+.slg-seg-pill {
+  --glass-light-x: 50%;
+  --glass-light-y: 40%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(216, 198, 255, 0.46);
+  background: linear-gradient(155deg, rgba(178, 150, 255, 0.28), rgba(120, 150, 255, 0.16) 70%, rgba(82, 64, 166, 0.22));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 4px 14px rgba(18, 12, 48, 0.32);
+  pointer-events: none;
+  opacity: 0;
+  overflow: hidden;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 170ms ease,
+    border-color 170ms ease,
+    box-shadow 170ms ease;
+  will-change: transform, width, height;
+}
+
+.slg-seg-pill.ready {
+  opacity: 1;
+}
+
+.slg-seg-pill::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle 36px at var(--glass-light-x, 50%) var(--glass-light-y, 40%),
+    rgba(248, 242, 255, 0.5) 0%,
+    rgba(196, 172, 255, 0.28) 42%,
+    transparent 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.slg-seg-group.is-pressing .slg-seg-pill {
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), opacity 130ms ease, border-color 130ms ease;
+  border-color: rgba(226, 210, 255, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), 0 4px 16px rgba(158, 130, 255, 0.28);
+}
+
+.slg-seg-group.is-pressing .slg-seg-pill::before {
+  opacity: 0.85;
+}
+
+.slg-seg-group.is-sliding .slg-seg-pill {
+  transition: opacity 130ms ease, border-color 130ms ease;
+  border-color: rgba(234, 222, 255, 0.88);
+  background: linear-gradient(155deg, rgba(186, 160, 255, 0.4), rgba(128, 158, 255, 0.24) 70%, rgba(92, 72, 184, 0.28));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52), 0 4px 18px rgba(164, 134, 255, 0.34);
+}
+
+.slg-seg-group.is-sliding .slg-seg-pill::before {
+  opacity: 1;
+  transition: opacity 80ms ease;
+}
+
+.slg-seg-group.is-sliding.is-outside .slg-seg-pill {
+  opacity: 0.65;
+}
+
+.slg-seg-group > button {
+  position: relative;
+  z-index: 1;
+}
+
+.slg-seg-group.has-seg-pill > button.active,
+.slg-seg-group.has-seg-pill > button.is-active {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: #fff;
+}
+
+.slg-seg-group.is-sliding > button.is-scrub-preview {
+  color: #fff;
+}
+
+/* Soft Light Glass highlight on active time wheel row */
+.lg-wheel-item.is-active {
+  background: radial-gradient(75% 90% at 50% 40%, rgba(214, 196, 255, 0.16), transparent 100%);
+  text-shadow: 0 0 12px rgba(214, 196, 255, 0.32);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .slg-seg-pill {
+    background: linear-gradient(155deg, rgba(118, 94, 212, 0.6), rgba(74, 58, 148, 0.56));
   }
 }
