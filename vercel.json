@@ -2,7 +2,7 @@
   "buildCommand": "mkdir -p public/static && cp frontend/index.html public/index.html && cp frontend/app.js frontend/style.css public/static/",
   "outputDirectory": "public",
   "rewrites": [
-    {"source": "/api/:path*", "destination": "https://energyos-api.onrender.com/api/:path*"},
-    {"source": "/health", "destination": "https://energyos-api.onrender.com/health"}
+    {"source": "/api/:path*", "destination": "https://energyos-api-17s8.onrender.com/api/:path*"},
+    {"source": "/health", "destination": "https://energyos-api-17s8.onrender.com/health"}
   ]
 }
