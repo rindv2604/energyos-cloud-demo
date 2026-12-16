@@ -944,10 +944,32 @@ function renderVoiceView(nextState, options = {}) {
   }
 }
 
+function clearVoiceTimers() {
+  if (voiceSession.openTimer) {
+    clearTimeout(voiceSession.openTimer);
+    voiceSession.openTimer = null;
+  }
+  if (voiceSession.listenTimer) {
+    clearTimeout(voiceSession.listenTimer);
+    voiceSession.listenTimer = null;
+  }
+}
+
 function abortVoiceRecognition() {
   voiceSession.manualCancel = true;
-  if (voiceSession.recognition && voiceSession.recognitionActive) {
-    try { voiceSession.recognition.abort(); } catch (_) { /* ignore */ }
+  clearVoiceTimers();
+  const rec = voiceSession.recognition;
+  voiceSession.recognition = null;
+  if (rec) {
+    rec.onstart = null;
+    rec.onaudiostart = null;
+    rec.onspeechstart = null;
+    rec.onresult = null;
+    rec.onerror = null;
+    rec.onend = null;
+    if (voiceSession.recognitionActive) {
+      try { rec.abort(); } catch (_) { /* ignore */ }
+    }
   }
   voiceSession.recognitionActive = false;
 }
@@ -1089,7 +1111,21 @@ function mapSpeechErrorMessage(code) {
     'audio-capture': 'Không tìm thấy micro',
     'no-speech': 'Chưa nghe thấy giọng nói',
     network: 'Không kết nối được dịch vụ nhận giọng nói',
+    'open-timeout': 'Không kết nối được dịch vụ nhận giọng nói',
+    'insecure-context': 'Cần mở qua HTTPS để dùng micro',
   })[code] || 'Không nhận được giọng nói';
+}
+
+function mapSpeechErrorDetail(code) {
+  return ({
+    'not-allowed': 'Bấm biểu tượng khóa hoặc cài đặt trang của trình duyệt, bật quyền Micro cho EnergyOS rồi bấm Thử lại.',
+    'service-not-allowed': 'Hãy mở trực tiếp EnergyOS bằng Chrome hoặc Safari thay vì trình duyệt tích hợp trong ứng dụng (Zalo, Messenger, Facebook).',
+    'audio-capture': 'Kiểm tra thiết bị có micro hoạt động và không bị ứng dụng khác chiếm dụng, sau đó bấm Thử lại.',
+    'no-speech': 'Bấm Thử lại và nói rõ, gần micro hơn (ví dụ: “Công suất hiện tại bao nhiêu?”).',
+    network: 'Đường nhận giọng của trình duyệt (Web Speech API) không kết nối được — Dashboard vẫn hoạt động bình thường. Hãy mở trực tiếp bằng Chrome/Safari có mạng ổn định, hoặc bấm Nhập bằng bàn phím và dùng nút micro trên bàn phím điện thoại.',
+    'open-timeout': 'Trình duyệt không khởi động được dịch vụ nhận giọng trong thời gian chờ. Mở trực tiếp bằng Chrome/Safari hoặc bấm Nhập bằng bàn phím để dùng đọc chính tả trên bàn phím điện thoại.',
+    'insecure-context': 'Hãy truy cập qua địa chỉ HTTPS để trình duyệt cho phép dùng micro.',
+  })[code] || 'Thử lại trên Chrome/Safari mở trực tiếp, hoặc bấm Nhập bằng bàn phím và dùng micro trên bàn phím điện thoại.';
 }
 
 function startVoiceListening() {
@@ -1101,12 +1137,30 @@ function startVoiceListening() {
   voiceSession.finalTranscript = '';
   voiceSession.interimTranscript = '';
   voiceSession.errorContext = 'mic';
+  voiceSession.lastDiag = {
+    sid,
+    secure: Boolean(window.isSecureContext),
+    inIframe: window.self !== window.top,
+    events: [],
+    errorCode: null,
+  };
+
+  if (!window.isSecureContext) {
+    voiceSession.errorContext = 'unsupported';
+    voiceSession.lastDiag.errorCode = 'insecure-context';
+    renderVoiceView('error', {
+      status: mapSpeechErrorMessage('insecure-context'),
+      errorDetail: mapSpeechErrorDetail('insecure-context'),
+    });
+    return;
+  }
 
   if (!SpeechRecognitionCtor) {
     voiceSession.errorContext = 'unsupported';
+    voiceSession.lastDiag.errorCode = 'unsupported';
     renderVoiceView('error', {
-      status: 'Trình duyệt chưa hỗ trợ micro',
-      errorDetail: 'Mở EnergyOS bằng Chrome hoặc Safari và cho phép micro. Bạn cũng có thể bấm Nhập bằng bàn phím rồi dùng nút đọc chính tả trên bàn phím điện thoại.',
+      status: 'Trình duyệt chưa hỗ trợ nhận giọng nói',
+      errorDetail: 'Mở trực tiếp EnergyOS bằng Chrome hoặc Safari và cấp quyền micro. Bạn cũng có thể bấm Nhập bằng bàn phím rồi dùng nút micro đọc chính tả trên bàn phím điện thoại.',
     });
     return;
   }
@@ -1115,7 +1169,11 @@ function startVoiceListening() {
   try {
     recognition = new SpeechRecognitionCtor();
   } catch (_) {
-    renderVoiceView('error', { status: 'Không mở được micro' });
+    voiceSession.lastDiag.errorCode = 'ctor-failed';
+    renderVoiceView('error', {
+      status: 'Không mở được micro',
+      errorDetail: mapSpeechErrorDetail('default'),
+    });
     return;
   }
 
@@ -1125,19 +1183,55 @@ function startVoiceListening() {
   recognition.maxAlternatives = 1;
   voiceSession.recognition = recognition;
 
-  let failureMessage = '';
+  let failureCode = '';
+  let started = false;
+
+  const recordDiag = (evName) => {
+    if (voiceSession.lastDiag?.sid === sid) {
+      voiceSession.lastDiag.events.push(evName);
+    }
+  };
 
   recognition.onstart = () => {
     if (sid !== voiceSession.id || !voiceSession.viewActive || voiceSession.manualCancel) {
       try { recognition.abort(); } catch (_) { /* ignore */ }
       return;
     }
+    started = true;
+    clearVoiceTimers();
+    recordDiag('start');
     voiceSession.recognitionActive = true;
     renderVoiceView('listening', { status: 'Đang nghe…' });
+    voiceSession.listenTimer = setTimeout(() => {
+      if (sid !== voiceSession.id || voiceSession.submitted || !voiceSession.recognitionActive) return;
+      if (voiceSession.finalTranscript || voiceSession.interimTranscript) {
+        const text = (voiceSession.finalTranscript || voiceSession.interimTranscript).trim();
+        abortVoiceRecognition();
+        submitVoiceTranscript(sid, text);
+        return;
+      }
+      failureCode = 'no-speech';
+      voiceSession.lastDiag.errorCode = 'no-speech';
+      abortVoiceRecognition();
+      voiceSession.errorContext = 'mic';
+      renderVoiceView('error', {
+        status: mapSpeechErrorMessage('no-speech'),
+        errorDetail: mapSpeechErrorDetail('no-speech'),
+      });
+    }, 15000);
+  };
+
+  recognition.onaudiostart = () => {
+    if (sid === voiceSession.id) recordDiag('audiostart');
+  };
+
+  recognition.onspeechstart = () => {
+    if (sid === voiceSession.id) recordDiag('speechstart');
   };
 
   recognition.onresult = (event) => {
     if (sid !== voiceSession.id || voiceSession.manualCancel || voiceSession.submitted) return;
+    recordDiag('result');
     let finalText = '';
     let interimText = '';
     for (let i = 0; i < event.results.length; i += 1) {
@@ -1151,6 +1245,7 @@ function startVoiceListening() {
 
     const preview = `${finalText} ${interimText}`.replace(/\s+/g, ' ').trim();
     if (voiceSession.finalTranscript && !voiceSession.submitted) {
+      clearVoiceTimers();
       voiceSession.recognitionActive = false;
       try { recognition.stop(); } catch (_) { /* ignore */ }
       submitVoiceTranscript(sid, voiceSession.finalTranscript);
@@ -1167,20 +1262,27 @@ function startVoiceListening() {
 
   recognition.onerror = (event) => {
     if (sid !== voiceSession.id) return;
+    clearVoiceTimers();
     voiceSession.recognitionActive = false;
-    if (event.error === 'aborted' && voiceSession.manualCancel) return;
-    failureMessage = mapSpeechErrorMessage(event.error);
+    const code = String(event?.error || 'unknown');
+    recordDiag(`error:${code}`);
+    if (code === 'aborted' && voiceSession.manualCancel) return;
+    failureCode = code;
+    if (voiceSession.lastDiag?.sid === sid) voiceSession.lastDiag.errorCode = code;
     voiceSession.errorContext = 'mic';
-    const detail = ['not-allowed', 'service-not-allowed'].includes(event.error)
-      ? 'Cho phép micro trong quyền của trang, hoặc mở EnergyOS bằng trình duyệt chính.'
-      : 'Thử lại trên trình duyệt chính hoặc dùng micro trên bàn phím điện thoại.';
-    renderVoiceView('error', { status: failureMessage, errorDetail: detail });
+    renderVoiceView('error', {
+      status: mapSpeechErrorMessage(code),
+      errorDetail: mapSpeechErrorDetail(code),
+    });
   };
 
   recognition.onend = () => {
     if (sid !== voiceSession.id || !voiceSession.viewActive) return;
+    clearVoiceTimers();
+    recordDiag('end');
     voiceSession.recognitionActive = false;
-    if (voiceSession.submitted || failureMessage) return;
+    if (voiceSession.recognition === recognition) voiceSession.recognition = null;
+    if (voiceSession.submitted || failureCode) return;
     if (voiceSession.manualCancel) {
       renderVoiceView('idle', { status: 'Đã dừng nghe' });
       return;
@@ -1190,17 +1292,37 @@ function startVoiceListening() {
       return;
     }
     voiceSession.errorContext = 'mic';
-    renderVoiceView('error', { status: 'Chưa nghe thấy giọng nói' });
+    renderVoiceView('error', {
+      status: mapSpeechErrorMessage('no-speech'),
+      errorDetail: mapSpeechErrorDetail('no-speech'),
+    });
   };
 
   renderVoiceView('opening', { status: 'Đang mở micro…' });
+  voiceSession.openTimer = setTimeout(() => {
+    if (sid !== voiceSession.id || started || voiceSession.submitted || failureCode || voiceSession.manualCancel) return;
+    failureCode = 'open-timeout';
+    if (voiceSession.lastDiag?.sid === sid) voiceSession.lastDiag.errorCode = 'open-timeout';
+    abortVoiceRecognition();
+    voiceSession.errorContext = 'mic';
+    renderVoiceView('error', {
+      status: mapSpeechErrorMessage('open-timeout'),
+      errorDetail: mapSpeechErrorDetail('open-timeout'),
+    });
+  }, 5500);
+
   try {
     voiceSession.recognitionActive = true;
     recognition.start();
   } catch (_) {
+    clearVoiceTimers();
     voiceSession.recognitionActive = false;
+    voiceSession.recognition = null;
     voiceSession.errorContext = 'mic';
-    renderVoiceView('error', { status: 'Không mở được micro' });
+    renderVoiceView('error', {
+      status: 'Không mở được micro',
+      errorDetail: mapSpeechErrorDetail('default'),
+    });
   }
 }
 
@@ -1225,12 +1347,16 @@ function enterVoiceMode() {
   startVoiceListening();
 }
 
-function exitVoiceMode({ focusInput = false } = {}) {
+function exitVoiceMode({ focusInput = false, preserveDraft = false } = {}) {
   const panel = $('assistantPanel');
   const chatView = $('chatView');
   const voiceView = $('voiceView');
   const backHeaderBtn = $('voiceBackHeaderBtn');
   if (!panel || !chatView || !voiceView) return;
+
+  const unsentDraft = !voiceSession.submitted
+    ? `${voiceSession.finalTranscript || ''} ${voiceSession.interimTranscript || ''}`.replace(/\s+/g, ' ').trim()
+    : '';
 
   stopAllVoiceAndAudio();
   voiceSession.viewActive = false;
@@ -1249,8 +1375,12 @@ function exitVoiceMode({ focusInput = false } = {}) {
   setAssistantHeaderStatus(state.chatProviderLabel, 'idle');
   restoreChatScrollPosition();
 
-  if (focusInput) {
-    $('chatInput')?.focus({ preventScroll: true });
+  const input = $('chatInput');
+  if (preserveDraft && unsentDraft && input && !input.value.trim()) {
+    input.value = unsentDraft;
+  }
+  if (focusInput && input) {
+    input.focus();
   }
 }
 
@@ -1314,7 +1444,7 @@ function setupVoiceInput() {
     announceAssistant(`Tốc độ đọc ${formatTtsRateLabel(state.ttsRate)}`);
   });
 
-  $('voiceKeyboardBtn')?.addEventListener('click', () => exitVoiceMode({ focusInput: true }));
+  $('voiceKeyboardBtn')?.addEventListener('click', () => exitVoiceMode({ focusInput: true, preserveDraft: true }));
   $('voiceBackHeaderBtn')?.addEventListener('click', () => exitVoiceMode({ focusInput: false }));
 
   document.querySelectorAll('[data-voice-action="back-to-chat"]').forEach(btn => {
