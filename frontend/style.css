@@ -5642,3 +5642,41 @@ footer a {
     border-style: dashed;
   }
 }
+
+/* Draw relay icons independently of the device's symbol fonts. */
+.control-btn .relay-button-icon {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.control-btn.on .relay-button-icon {
+  border-top-color: transparent;
+}
+
+.control-btn.on .relay-button-icon::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.control-btn:disabled .relay-button-icon {
+  opacity: 1;
+}
+
+@media (max-width: 420px) {
+  .control-btn {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+}
