@@ -838,7 +838,7 @@ function renderVoiceView(nextState, options = {}) {
   view.dataset.voiceState = nextState;
   panel.dataset.voice = nextState;
   const mascot = $('voiceMascot');
-  if (mascot) mascot.dataset.mascotState = nextState === 'recording' ? 'listening' : nextState;
+  if (mascot) mascot.dataset.mascotState = nextState;
   const thinkingDots = $('voiceThinkingDots');
   if (thinkingDots) thinkingDots.hidden = nextState !== 'processing';
 
@@ -849,7 +849,6 @@ function renderVoiceView(nextState, options = {}) {
     idle: options.status || 'Đã dừng nghe',
     opening: options.status || 'Đang mở micro…',
     listening: options.status || 'Đang nghe…',
-    recording: options.status || 'Đang ghi âm',
     processing: options.status || 'Đang trả lời…',
     speaking: options.status || 'Đang đọc câu trả lời',
     done: options.status || 'Đã xong',
@@ -862,7 +861,6 @@ function renderVoiceView(nextState, options = {}) {
     idle: 'Chế độ giọng nói',
     opening: 'Đang mở micro…',
     listening: 'Đang nghe…',
-    recording: 'Đang ghi âm…',
     processing: 'Đang xử lý…',
     speaking: 'Đang đọc…',
     done: state.chatProviderLabel,
@@ -917,12 +915,6 @@ function renderVoiceView(nextState, options = {}) {
     errorEl.textContent = detail;
     errorEl.hidden = !detail;
   }
-  const recTimerEl = $('voiceRecTimer');
-  if (recTimerEl) {
-    recTimerEl.hidden = nextState !== 'recording';
-  }
-  const privacyEl = $('voicePrivacyNote');
-  if (privacyEl) privacyEl.hidden = nextState !== 'recording';
   const retry = $('voiceRetryBtn');
   if (retry) {
     retry.hidden = nextState === 'error' && voiceSession.errorContext === 'unsupported';
@@ -932,7 +924,6 @@ function renderVoiceView(nextState, options = {}) {
   const ctrlGroups = {
     voiceCtrlOpening: nextState === 'opening',
     voiceCtrlListening: nextState === 'listening',
-    voiceCtrlRecording: nextState === 'recording',
     voiceCtrlProcessing: nextState === 'processing',
     voiceCtrlSpeaking: nextState === 'speaking',
     voiceCtrlDone: nextState === 'done' || nextState === 'idle',
@@ -944,7 +935,7 @@ function renderVoiceView(nextState, options = {}) {
   });
 
   if (voiceBtn) {
-    const micActive = nextState === 'opening' || nextState === 'listening' || nextState === 'recording';
+    const micActive = nextState === 'opening' || nextState === 'listening';
     voiceBtn.setAttribute('aria-pressed', String(micActive));
   }
 
@@ -990,42 +981,9 @@ function cancelPendingVoiceChat() {
   }
 }
 
-function stopFallbackRecording() {
-  const context = voiceSession.meterContext;
-  voiceSession.meterContext = null;
-  if (context && context.state !== 'closed') context.close().catch(() => {});
-
-  if (voiceSession.recTimer) {
-    clearInterval(voiceSession.recTimer);
-    voiceSession.recTimer = null;
-  }
-  if (voiceSession.sttAbort) {
-    try { voiceSession.sttAbort.abort(); } catch (_) { /* ignore */ }
-    voiceSession.sttAbort = null;
-  }
-  const rec = voiceSession.mediaRecorder;
-  voiceSession.mediaRecorder = null;
-  if (rec) {
-    rec.ondataavailable = null;
-    rec.onstop = null;
-    rec.onerror = null;
-    if (rec.state !== 'inactive') {
-      try { rec.stop(); } catch (_) { /* ignore */ }
-    }
-  }
-  const stream = voiceSession.mediaStream;
-  voiceSession.mediaStream = null;
-  if (stream) {
-    stream.getTracks().forEach(track => {
-      try { track.stop(); } catch (_) { /* ignore */ }
-    });
-  }
-}
-
 function stopAllVoiceAndAudio() {
   voiceSession.id += 1;
   abortVoiceRecognition();
-  stopFallbackRecording();
   cancelPendingVoiceChat();
   stopChatAudio();
   const voiceBtn = $('voiceBtn');
@@ -1171,15 +1129,6 @@ function mapSpeechErrorDetail(code) {
 }
 
 function startVoiceListening() {
-  if (window.isSecureContext && navigator.mediaDevices?.getUserMedia
-      && typeof MediaRecorder !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) {
-    startFallbackRecording();
-  } else {
-    startBrowserRecognition();
-  }
-}
-
-function startBrowserRecognition() {
   stopAllVoiceAndAudio();
   const sid = voiceSession.id;
 
@@ -1377,284 +1326,6 @@ function startBrowserRecognition() {
   }
 }
 
-const STT_MAX_RECORD_SECONDS = 20;
-
-function pickSupportedAudioMime() {
-  if (typeof MediaRecorder === 'undefined') return '';
-  const candidates = [
-    'audio/webm;codecs=opus',
-    'audio/webm',
-    'audio/mp4',
-    'audio/ogg;codecs=opus',
-    'audio/ogg',
-  ];
-  for (const mime of candidates) {
-    try {
-      if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(mime)) {
-        return mime;
-      }
-    } catch (_) { /* ignore */ }
-  }
-  return '';
-}
-
-function formatRecTimer(seconds) {
-  const s = Math.max(0, Math.min(STT_MAX_RECORD_SECONDS, Math.floor(seconds)));
-  const mm = String(Math.floor(s / 60)).padStart(2, '0');
-  const ss = String(s % 60).padStart(2, '0');
-  return `${mm}:${ss} / 00:${String(STT_MAX_RECORD_SECONDS).padStart(2, '0')}`;
-}
-
-async function uploadFallbackRecording(sid, blob, durationSec) {
-  if (sid !== voiceSession.id || !voiceSession.viewActive) return;
-  if (!blob || blob.size === 0) {
-    voiceSession.errorContext = 'stt';
-    renderVoiceView('error', {
-      status: 'Đoạn ghi âm trống',
-      errorDetail: 'Chưa thu được âm thanh. Hãy bấm Thử lại hoặc nhập bằng bàn phím.',
-    });
-    return;
-  }
-
-  renderVoiceView('processing', { status: 'Đang chuyển giọng nói thành chữ…' });
-  const controller = new AbortController();
-  voiceSession.sttAbort = controller;
-
-  const mime = blob.type || 'audio/webm';
-  const ext = mime.includes('mp4') ? 'mp4' : mime.includes('ogg') ? 'ogg' : 'webm';
-  const form = new FormData();
-  form.append('audio', blob, `voice.${ext}`);
-  form.append('duration_sec', String(Number(durationSec || 0).toFixed(1)));
-
-  try {
-    const response = await fetch('/api/stt/transcribe', {
-      method: 'POST',
-      body: form,
-      signal: controller.signal,
-    });
-    const data = await response.json().catch(() => ({}));
-    if (sid !== voiceSession.id || !voiceSession.viewActive) return;
-    if (!response.ok) {
-      const detailObj = data?.detail;
-      const errMsg = typeof detailObj === 'object' && detailObj?.message
-        ? detailObj.message
-        : (typeof detailObj === 'string' ? detailObj : 'Không chuyển được giọng nói thành chữ.');
-      const errCode = typeof detailObj === 'object' ? detailObj?.code : '';
-      const statusTitle = errCode === 'stt_not_configured' || errCode === 'stt_disabled'
-        ? 'Chưa bật dịch vụ chép lời trên máy chủ'
-        : errCode === 'stt_quota_exceeded' || errCode === 'stt_rate_limited'
-          ? 'Tạm hết hạn mức chép lời'
-          : errCode === 'stt_timeout'
-            ? 'Hết thời gian chờ chép lời'
-            : 'Không chuyển được giọng nói thành chữ';
-      voiceSession.errorContext = 'stt';
-      renderVoiceView('error', {
-        status: statusTitle,
-        errorDetail: errMsg,
-      });
-      return;
-    }
-
-    const transcript = String(data.transcript || '').trim();
-    if (!transcript) {
-      voiceSession.errorContext = 'stt';
-      renderVoiceView('error', {
-        status: 'Chưa nghe rõ lời nói',
-        errorDetail: 'Hãy thử ghi âm lại gần micro hơn hoặc nhập bằng bàn phím.',
-      });
-      return;
-    }
-
-    voiceSession.finalTranscript = transcript;
-    voiceSession.interimTranscript = '';
-    await submitVoiceTranscript(sid, transcript);
-  } catch (error) {
-    if (error?.name === 'AbortError' || sid !== voiceSession.id || !voiceSession.viewActive) return;
-    voiceSession.errorContext = 'stt';
-    renderVoiceView('error', {
-      status: 'Không gửi được đoạn ghi âm',
-      errorDetail: 'Kiểm tra kết nối mạng rồi thử lại, hoặc bấm Nhập bằng bàn phím.',
-    });
-  } finally {
-    if (voiceSession.sttAbort === controller) voiceSession.sttAbort = null;
-  }
-}
-
-async function startFallbackRecording() {
-  stopAllVoiceAndAudio();
-  const sid = voiceSession.id;
-  voiceSession.submitted = false;
-  voiceSession.finalTranscript = '';
-  voiceSession.interimTranscript = '';
-  voiceSession.errorContext = 'stt';
-
-  if (!window.isSecureContext) {
-    renderVoiceView('error', {
-      status: mapSpeechErrorMessage('insecure-context'),
-      errorDetail: mapSpeechErrorDetail('insecure-context'),
-    });
-    return;
-  }
-  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-    voiceSession.errorContext = 'unsupported';
-    renderVoiceView('error', {
-      status: 'Trình duyệt không hỗ trợ ghi âm',
-      errorDetail: 'Hãy bấm Nhập bằng bàn phím và dùng micro đọc chính tả của điện thoại.',
-    });
-    return;
-  }
-
-  renderVoiceView('opening', { status: 'Đang mở micro…' });
-
-  const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-  let context;
-  try {
-    context = new AudioContextCtor();
-    voiceSession.meterContext = context;
-    context.resume().catch(() => {});
-  } catch (_) {
-    startBrowserRecognition();
-    return;
-  }
-
-  let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  } catch (error) {
-    if (sid !== voiceSession.id || !voiceSession.viewActive) return;
-    stopFallbackRecording();
-    const denied = error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError';
-    renderVoiceView('error', {
-      status: denied ? 'Chưa có quyền dùng micro' : 'Không mở được micro',
-      errorDetail: denied
-        ? mapSpeechErrorDetail('not-allowed')
-        : 'Kiểm tra thiết bị có micro hoạt động rồi thử lại, hoặc dùng Nhập bằng bàn phím.',
-    });
-    return;
-  }
-
-  if (sid !== voiceSession.id || !voiceSession.viewActive) {
-    stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
-    return;
-  }
-
-  const mimeType = pickSupportedAudioMime();
-  let recorder;
-  try {
-    recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-  } catch (_) {
-    try {
-      recorder = new MediaRecorder(stream);
-    } catch (_) {
-      stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
-      stopFallbackRecording();
-      renderVoiceView('error', {
-        status: 'Không khởi tạo được bộ ghi âm',
-        errorDetail: 'Vui lòng dùng Nhập bằng bàn phím.',
-      });
-      return;
-    }
-  }
-
-  let analyser;
-  try {
-    analyser = context.createAnalyser();
-    analyser.fftSize = 1024;
-    context.createMediaStreamSource(stream).connect(analyser);
-  } catch (_) {
-    stream.getTracks().forEach(track => track.stop());
-    startBrowserRecognition();
-    return;
-  }
-
-  const levels = new Float32Array(analyser.fftSize);
-  let voicedTicks = 0;
-  let lastVoiceAt = 0;
-  const chunks = [];
-  const startedAt = performance.now();
-  voiceSession.mediaStream = stream;
-  voiceSession.mediaRecorder = recorder;
-  voiceSession.recSubmitRequested = false;
-
-  recorder.ondataavailable = (event) => {
-    if (event.data && event.data.size > 0) chunks.push(event.data);
-  };
-
-  recorder.onerror = () => {
-    if (sid !== voiceSession.id || !voiceSession.viewActive) return;
-    stopFallbackRecording();
-    renderVoiceView('error', {
-      status: 'Lỗi trong quá trình ghi âm',
-      errorDetail: 'Vui lòng thử lại hoặc bấm Nhập bằng bàn phím.',
-    });
-  };
-
-  recorder.onstop = () => {
-    const shouldSend = voiceSession.recSubmitRequested;
-    const elapsedSec = (performance.now() - startedAt) / 1000;
-    const activeMime = recorder.mimeType || mimeType || 'audio/webm';
-    stopFallbackRecording();
-    if (!shouldSend || sid !== voiceSession.id || !voiceSession.viewActive) return;
-    const blob = new Blob(chunks, { type: activeMime });
-    uploadFallbackRecording(sid, blob, elapsedSec);
-  };
-
-  try {
-    recorder.start(250);
-  } catch (_) {
-    stopFallbackRecording();
-    renderVoiceView('error', {
-      status: 'Không bắt đầu được ghi âm',
-      errorDetail: 'Vui lòng thử lại hoặc dùng Nhập bằng bàn phím.',
-    });
-    return;
-  }
-
-  setText('voiceRecTimer', formatRecTimer(0));
-  renderVoiceView('recording', { status: 'Đang nghe… hãy nói câu hỏi' });
-
-  voiceSession.recTimer = setInterval(() => {
-    if (sid !== voiceSession.id || !voiceSession.mediaRecorder) return;
-    const now = performance.now();
-    const elapsed = (now - startedAt) / 1000;
-    setText('voiceRecTimer', formatRecTimer(elapsed));
-    analyser.getFloatTimeDomainData(levels);
-    const rms = Math.sqrt(levels.reduce((sum, value) => sum + value * value, 0) / levels.length);
-    if (rms >= 0.012) {
-      voicedTicks += 1;
-      lastVoiceAt = now;
-    }
-    const heardSpeech = voicedTicks >= 2;
-    if (heardSpeech && (now - lastVoiceAt >= 1200 || elapsed >= STT_MAX_RECORD_SECONDS - 0.3)) {
-      finishFallbackRecording(true);
-    } else if (!heardSpeech && elapsed >= 7) {
-      stopFallbackRecording();
-      renderVoiceView('error', {
-        status: 'Chưa nghe thấy giọng nói',
-        errorDetail: 'Thử nói gần micro hơn rồi bấm Thử lại.',
-      });
-    }
-  }, 100);
-}
-
-function finishFallbackRecording(submit) {
-  const rec = voiceSession.mediaRecorder;
-  if (!rec) return;
-  voiceSession.recSubmitRequested = Boolean(submit);
-  if (voiceSession.recTimer) {
-    clearInterval(voiceSession.recTimer);
-    voiceSession.recTimer = null;
-  }
-  if (rec.state !== 'inactive') {
-    try { rec.stop(); } catch (_) { stopFallbackRecording(); }
-  } else {
-    stopFallbackRecording();
-  }
-  if (!submit) {
-    renderVoiceView('idle', { status: 'Đã hủy ghi âm' });
-  }
-}
-
 function enterVoiceMode() {
   const panel = $('assistantPanel');
   const chatView = $('chatView');
@@ -1772,8 +1443,6 @@ function setupVoiceInput() {
     if (remoteTtsAudio) applyAudioPlaybackRate(remoteTtsAudio, state.ttsRate);
     announceAssistant(`Tốc độ đọc ${formatTtsRateLabel(state.ttsRate)}`);
   });
-
-  $('voiceRecCancelBtn')?.addEventListener('click', () => finishFallbackRecording(false));
 
   $('voiceKeyboardBtn')?.addEventListener('click', () => exitVoiceMode({ focusInput: true, preserveDraft: true }));
   $('voiceBackHeaderBtn')?.addEventListener('click', () => exitVoiceMode({ focusInput: false }));
