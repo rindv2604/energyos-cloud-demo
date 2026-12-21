@@ -2769,10 +2769,15 @@ function setupDeviceSelector() {
   }
 }
 
+const defaultLamp = 'esp32-meter-02';
 function populateDevices(devices) {
   const select = $('deviceSelect');
   const current = select.value;
   const models = buildDeviceOptionModels(devices);
+  // Keep the real meter selected while the server is waiting for its first heartbeat.
+  if (current === defaultLamp && !models.some(m => m.value === defaultLamp)) {
+    models.splice(1, 0, { value: defaultLamp, label: 'Đèn hiện tại · Chờ kết nối', tag: DEVICE_TYPE_BADGES.light });
+  }
   const signature = JSON.stringify(models);
 
   if (signature !== deviceSelectUI.signature) {
@@ -5113,6 +5118,8 @@ function setupLiquidPickers() {
   }
 }
 
+$('deviceSelect').add(new Option('Đèn hiện tại', defaultLamp, true, true));
+populateDevices([]);
 setupDeviceSelector();
 setupLiquidPickers();
 refresh(); setInterval(refresh, 5000);
