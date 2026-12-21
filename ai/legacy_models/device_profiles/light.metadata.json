@@ -1,0 +1,1 @@
+{"model_name": "One-Class SVM", "created_at": "2026-12-21T17:22:30.367468+00:00", "features": ["power_w", "current_a", "pf", "power_delta_w"], "train_samples": 34, "holdout_samples": 10, "score_threshold": -0.35}

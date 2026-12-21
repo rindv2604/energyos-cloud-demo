@@ -33,13 +33,13 @@
     "light": {
       "display_name": "Đèn",
       "device_type": "light",
-      "dataset_key": "refit",
-      "dataset": "REFIT + hiệu chỉnh PZEM của đèn",
+      "dataset_key": "pzem",
+      "dataset": "PZEM · 34 mẫu huấn luyện, 10 mẫu kiểm tra",
       "model_path": "ai/legacy_models/device_profiles/light.joblib",
-      "model_version": "light-profile-v1",
+      "model_version": "One-Class SVM · thử nghiệm",
       "ai_enabled": true,
-      "calibration_required": true,
-      "warning": "Model đèn phải được hiệu chỉnh từ dữ liệu đèn thực tế; không dùng model tải 245 W chung."
+      "calibration_required": false,
+      "warning": "Chỉ dùng thử cho bóng khoảng 5 W. Thay bóng cần hiệu chỉnh lại."
     },
     "fan": {
       "display_name": "Quạt",
@@ -101,8 +101,8 @@
     "esp32-meter-02": {
       "profile_id": "light",
       "display_name": "Đèn hiện tại",
-      "rated_power_w": 18,
-      "calibration_status": "required"
+      "rated_power_w": null,
+      "calibration_status": "ready"
     },
     "esp32-meter-sim-02": {
       "profile_id": "simulation",

@@ -1843,10 +1843,12 @@ function drawPowerChart(rows, hoverIndex = chartState.powerHoverIndex) {
   const fillEnd = cssVar('--chart-power-fade', 'rgba(130,173,255,0)');
   const cursorColor = cssVar('--chart-cursor', 'rgba(216,200,255,0.48)');
 
-  const pad = { left: 46, right: 14, top: 16, bottom: 30 }; const values = rows.map(row => Number(row.power_w) || 0); const max = Math.max(100, ...values, 2500); const chartW = width - pad.left - pad.right; const chartH = height - pad.top - pad.bottom;
+  const pad = { left: 46, right: 14, top: 16, bottom: 30 }; const values = rows.map(row => Number(row.power_w) || 0); const peak = Math.max(0, ...values);
+  const unit = 10 ** Math.floor(Math.log10(Math.max(1, peak)));
+  const max = Math.max(1, Math.ceil(peak * 1.12 / (unit / 5)) * (unit / 5)); const chartW = width - pad.left - pad.right; const chartH = height - pad.top - pad.bottom;
   ctx.font = '10.5px "DM Mono", monospace'; ctx.lineWidth = 1; ctx.strokeStyle = gridColor; ctx.fillStyle = axisColor;
-  for (let i = 0; i <= 4; i++) { const y = pad.top + chartH * i / 4; ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(width - pad.right, y); ctx.stroke(); ctx.fillText(`${Math.round(max * (1 - i / 4))}`, 3, y + 4); }
-  const limitY = pad.top + chartH * (1 - 2500 / max); ctx.setLineDash([5, 4]); ctx.strokeStyle = limitColor; ctx.beginPath(); ctx.moveTo(pad.left, limitY); ctx.lineTo(width - pad.right, limitY); ctx.stroke(); ctx.setLineDash([]);
+  for (let i = 0; i <= 4; i++) { const y = pad.top + chartH * i / 4; ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(width - pad.right, y); ctx.stroke(); ctx.fillText(`${Number((max * (1 - i / 4)).toFixed(2))}`, 3, y + 4); }
+  if (max >= 2500) { const limitY = pad.top + chartH * (1 - 2500 / max); ctx.setLineDash([5, 4]); ctx.strokeStyle = limitColor; ctx.beginPath(); ctx.moveTo(pad.left, limitY); ctx.lineTo(width - pad.right, limitY); ctx.stroke(); ctx.setLineDash([]); }
   chartState.powerPoints = [];
   if (!values.length) return;
 
@@ -2060,15 +2062,24 @@ function renderSummary() {
 }
 
 function renderAI() {
-  const production = state.aiInfo?.production || state.summary?.ai?.production; const ready = Boolean(production?.ready); const scored = ready ? currentRows().filter(row => row.ai_score != null).at(-1) : null; const aiAlerts = state.alerts.filter(alert => alert.alert_type === 'ai_anomaly'); const score = scored?.ai_score == null ? null : Number(scored.ai_score); const percent = score == null ? 0 : Math.max(4, Math.min(100, (1 - (score + .5)) * 100));
-  const selected = Boolean(currentDevice()); const anomaly = score != null && score < Number(production?.score_threshold ?? 0);
-  $('scoreRing').style.setProperty('--score', `${percent}%`);
+  const production = state.aiInfo?.production || state.summary?.ai?.production;
+  const id = currentDevice() || 'esp32-meter-02';
+  const ready = production?.ready && production.device_id === id;
+  const row = currentRows().filter(r => r.device_id === id && !r.is_backfill).at(-1);
+  const stale = !row || Date.now() - Date.parse(row.received_at) > 30000;
+  const score = ready && !stale && row.relay_on && row.ai_score != null ? Number(row.ai_score) : null;
+  const anomaly = score != null && score < Number(production?.score_threshold ?? 0);
+  const aiAlerts = state.alerts.filter(a => a.alert_type === 'ai_anomaly' && a.device_id === id);
+  $('scoreRing').style.setProperty('--score', score == null ? '0%' : Math.max(0, Math.min(100, 50 + (production.score_threshold - score) * 100)) + '%');
   $('scoreRing').classList.toggle('anomaly', anomaly);
-  setMetricText('aiScore', score == null ? '—' : fmt(score, 2)); setMetricText('aiAlertCount', aiAlerts.length); setText('aiSampleTime', scored ? timeFmt(scored.measured_at || scored.received_at) : '—');
-  const pill = $('aiStatus'); pill.className = `status-pill ${!selected || !ready ? 'loading' : anomaly ? 'danger' : 'ready'}`;
-  pill.textContent = !selected ? 'Chọn thiết bị' : !ready ? 'Chưa sẵn sàng' : anomaly ? 'Bất thường' : 'Bình thường';
-  setText('aiHeadline', !selected ? 'Chọn thiết bị để phân tích' : !ready ? 'AI chưa sẵn sàng cho thiết bị này' : anomaly ? 'Phát hiện mẫu bất thường' : 'Tải đang trong vùng bình thường');
-  setText('aiDescription', !selected ? 'Mỗi thiết bị dùng dataset và model riêng.' : !ready ? 'Thu dữ liệu bình thường hoặc huấn luyện model theo profile trước khi cảnh báo.' : anomaly ? 'Mẫu đo gần nhất lệch khỏi hành vi của thiết bị này.' : 'Isolation Forest chưa phát hiện dấu hiệu bất thường gần nhất.');
+  setMetricText('aiScore', score == null ? '—' : fmt(score, 2));
+  setMetricText('aiAlertCount', aiAlerts.length);
+  setText('aiSampleTime', score == null ? '—' : timeFmt(row.measured_at || row.received_at));
+  const pill = $('aiStatus');
+  pill.className = 'status-pill ' + (score == null ? 'loading' : anomaly ? 'danger' : 'ready');
+  pill.textContent = !ready ? 'Thiếu mô hình' : stale ? 'Chờ dữ liệu' : !row.relay_on ? 'Tải đang tắt' : score == null ? 'Chờ mẫu' : anomaly ? 'Bất thường' : 'Bình thường';
+  setText('aiHeadline', (production?.display_name || 'Thiết bị') + ' · ' + pill.textContent);
+  setText('aiDescription', !ready ? 'Chưa có mô hình riêng cho thiết bị này.' : score == null ? 'AI sẽ phân tích khi tải bật và có số đo mới từ PZEM.' : 'Điểm dưới ' + fmt(production.score_threshold, 2) + ' được xem là bất thường. Điểm hiện tại là ' + fmt(score, 2) + '.');
   const experiment = state.aiInfo?.experiment || state.summary?.ai?.experiment;
   setText('aiModelVersion', production?.model_version || '—');
   setText('aiDatasetName', production?.dataset || '—');
@@ -2823,7 +2834,7 @@ async function refresh() {
       fetch(`/api/energy/daily${device ? `?device_id=${encodeURIComponent(device)}` : ''}`).then(r => r.json()),
       fetch(`/api/cost/range${rangeQuery}`).then(r => r.json()),
       fetch(`/api/schedules${scheduleQuery}`).then(r => r.json()),
-      fetch(`/api/ai/info${profileQuery}`).then(r => r.ok ? r.json() : null),
+      fetch(`/api/ai/info${profileQuery || '?device_id=esp32-meter-02'}`).then(r => r.ok ? r.json() : null),
     ]);
     state.summary = summary;
     state.aiInfo = aiInfo;

@@ -20,6 +20,7 @@ class AnomalyDetector:
         self.model: Any = None
         self.metadata: dict[str, Any] = {}
         self.load()
+        self.score_threshold = float(self.metadata.get("score_threshold", self.score_threshold))
 
     def load(self) -> None:
         if self.model_path.exists():
