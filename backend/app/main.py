@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import csv
+import hmac
 import json
+import os
 from io import StringIO
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -12,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, Request as FastAPIRequest, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request as FastAPIRequest, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -61,6 +63,23 @@ stt_service = SttService(
     rate_limit_per_minute=settings.stt_rate_limit_per_minute,
     rate_limit_per_day=settings.stt_rate_limit_per_day,
 )
+
+
+def require_control(request: FastAPIRequest) -> None:
+    """Keep all paths to the physical relay closed without an operator key."""
+    if not settings.web_control_enabled:
+        raise HTTPException(status_code=403, detail="Điều khiển Web đang tắt")
+    key = os.getenv("WEB_CONTROL_KEY", "").strip()
+    if not key:
+        raise HTTPException(status_code=503, detail="Máy chủ chưa thiết lập khóa điều khiển")
+    auth = request.headers.get("authorization", "")
+    if not hmac.compare_digest(auth.encode(), ("Bearer " + key).encode()):
+        raise HTTPException(status_code=401, detail="Cần mở khóa điều khiển.")
+
+
+@app.post("/api/control/unlock", dependencies=[Depends(require_control)])
+def check_control_key() -> Response:
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
 @app.on_event("startup")
@@ -379,7 +398,7 @@ def recurring_rules(device_id: str = Query("")) -> list[dict]:
     return db.list_recurring_rules(device_id)
 
 
-@app.post("/api/recurring-rules")
+@app.post("/api/recurring-rules", dependencies=[Depends(require_control)])
 def create_recurring_rule(body: dict) -> dict:
     if not settings.web_control_enabled:
         raise HTTPException(status_code=403, detail="Điều khiển Web đang tắt")
@@ -400,7 +419,7 @@ def create_recurring_rule(body: dict) -> dict:
                                     next_recurring_run(local_time, weekdays, now), now.isoformat())
 
 
-@app.patch("/api/recurring-rules/{rule_id}")
+@app.patch("/api/recurring-rules/{rule_id}", dependencies=[Depends(require_control)])
 def toggle_recurring_rule(rule_id: int, body: dict) -> dict:
     if not settings.web_control_enabled:
         raise HTTPException(status_code=403, detail="Điều khiển Web đang tắt")
@@ -414,7 +433,7 @@ def toggle_recurring_rule(rule_id: int, body: dict) -> dict:
     return db.one("SELECT * FROM recurring_rules WHERE id=?", (rule_id,))
 
 
-@app.put("/api/recurring-rules/{rule_id}")
+@app.put("/api/recurring-rules/{rule_id}", dependencies=[Depends(require_control)])
 def update_recurring_rule(rule_id: int, body: dict) -> dict:
     if not settings.web_control_enabled:
         raise HTTPException(status_code=403, detail="Điều khiển Web đang tắt")
@@ -436,7 +455,7 @@ def update_recurring_rule(rule_id: int, body: dict) -> dict:
     return db.one("SELECT * FROM recurring_rules WHERE id=?", (rule_id,))
 
 
-@app.delete("/api/recurring-rules/{rule_id}")
+@app.delete("/api/recurring-rules/{rule_id}", dependencies=[Depends(require_control)])
 def delete_recurring_rule(rule_id: int) -> dict:
     if not settings.web_control_enabled:
         raise HTTPException(status_code=403, detail="Điều khiển Web đang tắt")
@@ -445,7 +464,7 @@ def delete_recurring_rule(rule_id: int) -> dict:
     return {"deleted": True, "rule_id": rule_id}
 
 
-@app.post("/api/schedules")
+@app.post("/api/schedules", dependencies=[Depends(require_control)])
 def create_schedule(body: dict) -> dict:
     if not settings.web_control_enabled:
         raise HTTPException(status_code=403, detail="Hẹn giờ điều khiển đang tắt; bật WEB_CONTROL_ENABLED sau khi cấu hình xác thực")
@@ -480,17 +499,17 @@ def _cancel_schedule_impl(schedule_id: int) -> dict:
     return {"cancelled": True, "schedule_id": schedule_id}
 
 
-@app.post("/api/schedules/{schedule_id}/cancel")
+@app.post("/api/schedules/{schedule_id}/cancel", dependencies=[Depends(require_control)])
 def cancel_schedule_post(schedule_id: int) -> dict:
     return _cancel_schedule_impl(schedule_id)
 
 
-@app.delete("/api/schedules/{schedule_id}")
+@app.delete("/api/schedules/{schedule_id}", dependencies=[Depends(require_control)])
 def cancel_schedule(schedule_id: int) -> dict:
     return _cancel_schedule_impl(schedule_id)
 
 
-@app.delete("/api/schedules/{schedule_id}/remove")
+@app.delete("/api/schedules/{schedule_id}/remove", dependencies=[Depends(require_control)])
 def remove_schedule_record(schedule_id: int) -> dict:
     if not settings.web_control_enabled:
         raise HTTPException(status_code=403, detail="Hẹn giờ điều khiển đang tắt")
@@ -537,7 +556,7 @@ def _publish_command(device_id: str, body: dict) -> dict:
     return {"sent": True, "command_id": payload["command_id"]}
 
 
-@app.post("/api/commands/")
+@app.post("/api/commands/", dependencies=[Depends(require_control)])
 def command_default(body: dict) -> dict:
     """Backward-compatible target for an older cached dashboard bundle."""
     device = db.one("SELECT device_id FROM devices WHERE device_id LIKE 'esp32-meter-%' ORDER BY device_id LIMIT 1")
@@ -546,7 +565,7 @@ def command_default(body: dict) -> dict:
     return _publish_command(device["device_id"], body)
 
 
-@app.post("/api/commands/{device_id}")
+@app.post("/api/commands/{device_id}", dependencies=[Depends(require_control)])
 def command(device_id: str, body: dict) -> dict:
     return _publish_command(device_id, body)
 
@@ -639,7 +658,7 @@ def reset_chat_session(body: dict) -> dict:
     return chatbot.reset_session(session_id)
 
 
-@app.post("/api/chat/drafts/{draft_id}/confirm")
+@app.post("/api/chat/drafts/{draft_id}/confirm", dependencies=[Depends(require_control)])
 def confirm_chat_draft(draft_id: str, body: dict) -> dict:
     if not settings.chatbot_enabled:
         raise HTTPException(status_code=503, detail="Chatbot đang tắt trong cấu hình")

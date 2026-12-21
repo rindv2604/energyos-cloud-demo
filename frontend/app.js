@@ -284,7 +284,7 @@ function buildChatDraftCard(draft) {
       disableAll();
       setDraftCardStatus(statusEl, 'waiting', 'Đang gửi lệnh và chờ ổ cắm xác nhận…');
       try {
-        const res = await fetch(`/api/chat/drafts/${encodeURIComponent(draft.draft_id)}/confirm`, {
+        const res = await controlFetch(`/api/chat/drafts/${encodeURIComponent(draft.draft_id)}/confirm`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ session_id: sessionSnapshot }),
@@ -442,7 +442,7 @@ function buildChatDraftCard(draft) {
     disableAll();
     setDraftCardStatus(statusEl, 'waiting', 'Đang lưu kịch bản…');
     try {
-      const res = await fetch(`/api/chat/drafts/${encodeURIComponent(draft.draft_id)}/confirm`, {
+      const res = await controlFetch(`/api/chat/drafts/${encodeURIComponent(draft.draft_id)}/confirm`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -2219,16 +2219,99 @@ function renderCost() {
   renderSelectedDayFocus(days);
 }
 
-function controlDevice() { return currentDevice() || state.summary?.devices?.[0]?.device_id || ''; }
+function controlDevice() {
+  const physical = (state.summary?.devices || []).filter(d => d.profile?.device_type !== 'simulation' && !d.device_id.includes('-sim-'));
+  if (currentDevice()) return physical.find(d => d.device_id === currentDevice())?.device_id || '';
+  return physical.length === 1 ? physical[0].device_id : '';
+}
+
+function renderControlState() {
+  const id = controlDevice();
+  const device = state.summary?.devices?.find(item => item.device_id === id);
+  let reported;
+  try { reported = JSON.parse(device?.last_state_json || 'null'); } catch { /* no status yet */ }
+  const sample = state.measurements.findLast(row => row.device_id === id && !row.is_backfill);
+  const statusTime = Date.parse(reported?.created_at) || 0;
+  const sampleTime = Date.parse(sample?.measured_at) || 0;
+  const latest = statusTime >= sampleTime ? reported : sample;
+  const live = Boolean(id && latest && !latest.simulation && Date.now() - Math.max(statusTime, sampleTime) < 30000);
+  updateConfirmedRelayBadge(Boolean(latest?.relay_on), live && latest?.relay_on != null);
+  const label = !id ? 'Chọn một thiết bị thật để điều khiển' : !live ? 'Chờ ESP32 kết nối'
+    : reported?.pzem_status === 'unavailable' ? 'MQTT online · Chưa có số đo PZEM' : 'MQTT online · ' + timeFmt(Math.max(statusTime, sampleTime));
+  setText('controlConnection', label);
+}
 function renderDeviceProfile(devices) { const device = (devices || []).find(item => item.device_id === controlDevice()); const profile = device?.profile || {}; setText('controlDeviceName', profile.display_name ? `${profile.display_name} · ${profile.device_type || 'thiết bị'}` : 'Chưa chọn thiết bị'); }
+
+// Only the open page holds the key. Never queue a physical command while unlocking.
+let controlKey = '';
+function resetControlKey() {
+  controlKey = '';
+  $('controlKey').value = '';
+  setText('controlLock', 'Mở khóa');
+}
+function openControlDialog() {
+  if ($('controlDialog').open) return;
+  setText('controlError', '');
+  $('controlDialog').showModal();
+  $('controlKey').focus();
+}
+$('controlLock').addEventListener('click', () => {
+  if (!controlKey) return openControlDialog();
+  resetControlKey();
+  toast('Đã khóa điều khiển.');
+});
+$('controlCancel').addEventListener('click', () => $('controlDialog').close());
+$('controlDialog').addEventListener('close', () => { $('controlKey').value = ''; });
+window.addEventListener('pagehide', resetControlKey);
+$('controlForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const key = $('controlKey').value.trim();
+  $('controlSubmit').disabled = true;
+  try {
+    const res = await fetch('/api/control/unlock', {
+      method: 'POST', redirect: 'error', headers: { Authorization: 'Bearer ' + key }
+    });
+    if (!$('controlDialog').open || key !== $('controlKey').value.trim()) return;
+    if (res.status !== 204) {
+      setText('controlError', res.status === 401 ? 'Mã chưa đúng. Bạn hãy thử lại.' : 'Chưa mở được điều khiển trên máy chủ.');
+      return;
+    }
+    controlKey = key;
+    $('controlDialog').close();
+    setText('controlLock', 'Khóa lại');
+    setCommandFeedback('', '');
+    toast('Đã mở khóa. Chọn thao tác bạn muốn thực hiện.');
+  } catch {
+    setText('controlError', 'Không kết nối được máy chủ.');
+  } finally {
+    $('controlSubmit').disabled = false;
+  }
+});
+
+async function controlFetch(url, options) {
+  if (!controlKey) {
+    openControlDialog();
+    throw new Error('Mở khóa rồi chọn lại thao tác.');
+  }
+  const response = await fetch(url, {
+    ...options, redirect: 'error', mode: 'same-origin',
+    headers: { ...options.headers, Authorization: 'Bearer ' + controlKey }
+  });
+  if (response.status === 401) {
+    resetControlKey();
+    openControlDialog();
+  }
+  return response;
+}
 
 function syncManualControlButtons() {
   const enabled = Boolean(state.summary?.web_control_enabled);
+  $('controlLock').disabled = !enabled;
   const pending = state.pendingCommand;
   const onBtn = $('onBtn');
   const offBtn = $('offBtn');
   if (onBtn && offBtn) {
-    const locked = !enabled || Boolean(pending);
+    const locked = !enabled || !controlDevice() || Boolean(pending);
     onBtn.disabled = locked;
     offBtn.disabled = locked;
     onBtn.classList.toggle('is-waiting', Boolean(pending && pending.targetOn === true));
@@ -2239,7 +2322,7 @@ function syncManualControlButtons() {
     if (offLabel) offLabel.textContent = pending && pending.targetOn === false ? 'Đang chờ ESP32…' : 'Tắt tải';
   }
   const schedBtn = $('scheduleBtn');
-  if (schedBtn) schedBtn.disabled = !enabled;
+  if (schedBtn) schedBtn.disabled = !enabled || !controlDevice();
 }
 
 function setCommandFeedback(stateName, text) {
@@ -2302,7 +2385,7 @@ function renderSchedules() {
     if (!window.confirm('Bạn có chắc muốn hủy lịch tự tắt này? Lệnh sẽ không được gửi khi tới giờ.')) return;
     button.disabled = true;
     try {
-      const response = await fetch(`/api/schedules/${button.dataset.id}/cancel`, { method: 'POST' });
+      const response = await controlFetch(`/api/schedules/${button.dataset.id}/cancel`, { method: 'POST' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || 'Không thể hủy lịch tự tắt');
       toast('Đã hủy lịch tự tắt.');
@@ -2317,7 +2400,7 @@ function renderSchedules() {
     if (!window.confirm('Xóa dòng lịch này khỏi danh sách hiển thị? Trạng thái relay và lịch sử ACK vẫn được giữ nguyên.')) return;
     button.disabled = true;
     try {
-      const response = await fetch(`/api/schedules/${button.dataset.id}/remove`, { method: 'DELETE' });
+      const response = await controlFetch(`/api/schedules/${button.dataset.id}/remove`, { method: 'DELETE' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || 'Không thể xóa dòng lịch');
       toast('Đã xóa khỏi danh sách hẹn giờ.');
@@ -2760,7 +2843,7 @@ async function refresh() {
     syncCostRangeTrigger();
     syncAllPickerTriggers();
     await loadLatestAlerts(!state.alertsInitialized);
-    renderSummary(); renderAI(); renderAlerts(); drawDailyChart(daily); renderCost(); renderSchedules(); updateCsvLink(); loadRecurringRules();
+    renderSummary(); renderControlState(); renderAI(); renderAlerts(); drawDailyChart(daily); renderCost(); renderSchedules(); updateCsvLink(); loadRecurringRules();
   } catch (error) { toast('Không kết nối được backend. Kiểm tra server FastAPI.'); $('connectionBadge').className = 'connection-badge stale'; setText('connectionText', 'Backend offline'); } finally { setTimeout(() => $('refreshBtn').classList.remove('rotating'), 400); }
 }
 
@@ -3468,7 +3551,7 @@ setupChartInteractions();
 
 $('deviceSelect').addEventListener('change', refresh); $('priceInput').addEventListener('change', () => { state.priceTouched = true; refresh(); }); $('refreshBtn').addEventListener('click', refresh); window.addEventListener('resize', () => { const rows = currentRows(); drawSparkline(rows); drawPowerChart(rows); drawDailyChart(state.daily); });
 $('onBtn').addEventListener('click', () => sendCommand(true)); $('offBtn').addEventListener('click', () => sendCommand(false));
-async function createSchedule() { const device = controlDevice(); const value = $('offAt').value; if (!device) return toast('Chưa có thiết bị để đặt lịch.'); if (!value) return toast('Chọn thời điểm tự tắt trước.'); try { const isoRunAt = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? new Date(`${value}:00+07:00`).toISOString() : new Date(value).toISOString(); const response = await fetch('/api/schedules', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ device_id:device, action:'OFF', run_at:isoRunAt }) }); const data = await response.json(); if (!response.ok) throw new Error(data.detail || 'Không thể đặt lịch'); toast(`Đã đặt lịch tắt lúc ${dateFmt(data.run_at)}.`); $('offAt').value = ''; syncPickerTrigger('offAt'); refresh(); } catch (error) { toast(error.message); } }
+async function createSchedule() { const device = controlDevice(); const value = $('offAt').value; if (!device) return toast('Chưa có thiết bị để đặt lịch.'); if (!value) return toast('Chọn thời điểm tự tắt trước.'); try { const isoRunAt = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? new Date(`${value}:00+07:00`).toISOString() : new Date(value).toISOString(); const response = await controlFetch('/api/schedules', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ device_id:device, action:'OFF', run_at:isoRunAt }) }); const data = await response.json(); if (!response.ok) throw new Error(data.detail || 'Không thể đặt lịch'); toast(`Đã đặt lịch tắt lúc ${dateFmt(data.run_at)}.`); $('offAt').value = ''; syncPickerTrigger('offAt'); refresh(); } catch (error) { toast(error.message); } }
 async function clearData() { if (!window.confirm('Xóa toàn bộ mẫu đo, cảnh báo và lịch sử lệnh? Model AI sẽ được giữ lại.')) return; try { const response = await fetch('/api/data/clear', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ confirm:'CLEAR' }) }); const data = await response.json(); if (!response.ok) throw new Error(data.detail || 'Không thể xóa dữ liệu'); setText('clearDataStatus', `Đã xóa ${Object.values(data.cleared).reduce((sum, value) => sum + value, 0)} bản ghi.`); toast('Đã xóa dữ liệu telemetry.'); refresh(); } catch (error) { toast(error.message); } }
 $('scheduleBtn').addEventListener('click', createSchedule); $('clearDataBtn').addEventListener('click', clearData);
 
@@ -3484,19 +3567,19 @@ async function pollCommandAck(commandId) {
   if (!pending || pending.commandId !== commandId) return;
 
   if (Date.now() >= pending.expiresAt) {
-    finishPendingCommand('timeout', 'Hết thời gian chờ ESP32 (ACK) — trạng thái relay chưa thay đổi.');
+    finishPendingCommand('timeout', 'Hết thời gian chờ ESP32. Chưa xác nhận được trạng thái relay.');
     toast('Hết thời gian chờ phản hồi ACK từ ESP32.');
     return;
   }
 
   try {
-    const res = await fetch(`/api/commands/${encodeURIComponent(commandId)}`);
+    const res = await fetch(`/api/commands/${encodeURIComponent(commandId)}?device_id=${encodeURIComponent(pending.deviceId)}`, { cache: 'no-store' });
     if (!state.pendingCommand || state.pendingCommand.commandId !== commandId) return;
 
     if (res.ok) {
       const ack = await res.json();
       if (ack.acked) {
-        if (ack.accepted) {
+        if (ack.accepted && ack.command_id === commandId && ack.device_id === pending.deviceId && Boolean(ack.relay_on) === pending.targetOn) {
           const stateLabel = ack.relay_on ? 'ON' : 'OFF';
           finishPendingCommand('accepted', `ESP32 đã xác nhận (ACK): Relay ${stateLabel}.`);
           toast(`ESP32 xác nhận lệnh ${stateLabel}.`);
@@ -3507,20 +3590,6 @@ async function pollCommandAck(commandId) {
           toast(`Lệnh bị từ chối: ${reasonText}`);
         }
         return;
-      }
-    } else if (res.status === 404) {
-      // Fallback when server process has not reloaded the read-only ACK route yet.
-      const sumRes = await fetch(`/api/summary${pending.deviceId ? `?device_id=${encodeURIComponent(pending.deviceId)}` : ''}`);
-      if (sumRes.ok) {
-        const sum = await sumRes.json();
-        const dev = (sum.devices || []).find(item => item.device_id === pending.deviceId);
-        let liveState = null;
-        try { liveState = JSON.parse(dev?.last_state_json || 'null'); } catch (_) { /* ignore */ }
-        if (liveState && dev?.last_received_at && new Date(dev.last_received_at).getTime() >= pending.sentAt && Boolean(liveState.relay_on) === pending.targetOn) {
-          finishPendingCommand('accepted', `ESP32 đã cập nhật trạng thái: Relay ${pending.targetOn ? 'ON' : 'OFF'}.`);
-          refresh();
-          return;
-        }
       }
     }
   } catch (_) {
@@ -3534,6 +3603,7 @@ async function pollCommandAck(commandId) {
 
 async function sendCommand(on) {
   if (state.pendingCommand) return;
+  if (!controlKey) return openControlDialog();
   const device = controlDevice();
   if (!device) {
     setCommandFeedback('rejected', 'Chưa có thiết bị để điều khiển.');
@@ -3547,7 +3617,7 @@ async function sendCommand(on) {
   setCommandFeedback('waiting', `Đang chờ ESP32 xác nhận lệnh ${on ? 'BẬT' : 'TẮT'} (chờ command_ack)…`);
 
   try {
-    const response = await fetch(`/api/commands/${encodeURIComponent(device)}`, {
+    const response = await controlFetch(`/api/commands/${encodeURIComponent(device)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'SET_RELAY', relay_on: on, expires_at: new Date(sentAt + 8000).toISOString() }),
@@ -3834,7 +3904,7 @@ $('ruleForm').addEventListener('submit', async event => {
     const createdIds = [];
     for (const entry of entries) {
       const payload = { device_id:controlDevice(), name:entry.name, action:entry.action, local_time:entry.local_time, weekdays };
-      const response = await fetch(entry.id ? `/api/recurring-rules/${entry.id}` : '/api/recurring-rules', { method:entry.id ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+      const response = await controlFetch(entry.id ? `/api/recurring-rules/${entry.id}` : '/api/recurring-rules', { method:entry.id ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || 'Không lưu được kịch bản');
       if (!entry.id && data.id) createdIds.push(data.id);
@@ -3850,7 +3920,7 @@ $('ruleList').addEventListener('click', async event => {
   if (remove) {
     if (!window.confirm(`Xóa kịch bản “${remove.dataset.name}”?`)) return;
     try {
-      for (const id of remove.dataset.ids.split(',').filter(Boolean)) { const response = await fetch('/api/recurring-rules/' + id, { method:'DELETE' }); const data = await response.json(); if (!response.ok) throw new Error(data.detail || 'Không thể xóa kịch bản'); }
+      for (const id of remove.dataset.ids.split(',').filter(Boolean)) { const response = await controlFetch('/api/recurring-rules/' + id, { method:'DELETE' }); const data = await response.json(); if (!response.ok) throw new Error(data.detail || 'Không thể xóa kịch bản'); }
       if (remove.dataset.ids.split(',').some(id => String(state.editingRuleId?.on) === id || String(state.editingRuleId?.off) === id)) resetRuleForm();
       toast('Đã xóa kịch bản.'); loadRecurringRules();
     } catch (error) { toast(error.message); }
@@ -3883,7 +3953,7 @@ $('ruleList').addEventListener('click', async event => {
   const patchedIds = [];
   try {
     for (const id of ids) {
-      const response = await fetch('/api/recurring-rules/' + id, {
+      const response = await controlFetch('/api/recurring-rules/' + id, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enabled: nextEnabled }),
@@ -3899,7 +3969,7 @@ $('ruleList').addEventListener('click', async event => {
     applyToggleUI(prevEnabled);
     for (const id of patchedIds) {
       try {
-        await fetch('/api/recurring-rules/' + id, {
+        await controlFetch('/api/recurring-rules/' + id, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ enabled: prevEnabled }),
