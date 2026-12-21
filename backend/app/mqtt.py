@@ -21,6 +21,8 @@ class BackendIngestor:
         self.db = db
         self.detector = detector
         self.ack_publisher = ack_publisher
+        self._lamp_streak = 0
+        self._lamp_boot = None
 
     def handle(self, mqtt_topic: str, payload: bytes | str) -> None:
         try:
@@ -75,16 +77,31 @@ class BackendIngestor:
         inserted = self.db.insert_measurement(data, score)
         if self.ack_publisher:
             self.ack_publisher(topic(data["device_id"], MEASUREMENT_ACK), json.dumps({"sample_id": data["sample_id"], "saved": True, "duplicate": not inserted}))
+        # The 5 W pilot is uncalibrated for the current lamp. Keep AI
+        # advisory on the dashboard only. Never suppress hardware alerts.
+        lamp = data["device_id"] == "esp32-meter-02"
+        if lamp and inserted:
+            if data.get("is_backfill"):
+                return
+            boot = data.get("boot_session")
+            if boot != self._lamp_boot or not anomalous:
+                self._lamp_streak = 0
+            self._lamp_boot = boot
+            if anomalous:
+                self._lamp_streak = min(4, self._lamp_streak + 1)
+                if self._lamp_streak != 3:
+                    return
         if inserted and anomalous:
             alert = {
                 "alert_id": f"ai-{data['sample_id']}", "device_id": data["device_id"],
                 "alert_type": "ai_anomaly", "severity": "warning",
-                "message": "AI phát hiện mẫu công suất bất thường",
+                "message": ("AI: 3 mẫu lệch mô hình đèn 5 W. Cần kiểm tra hiệu chuẩn."
+                            if lamp else "AI phát hiện mẫu công suất bất thường"),
                 "created_at": now_iso(), "measured_at": data.get("measured_at"),
                 "historical": bool(data.get("is_backfill", False)),
                 "details": {"score": score, "sample_id": data["sample_id"]},
             }
-            if self.db.add_alert(alert) and self.ack_publisher:
+            if self.db.add_alert(alert) and not lamp and self.ack_publisher:
                 self.ack_publisher(topic(data["device_id"], ALERT), json.dumps(alert, ensure_ascii=False))
 
 
