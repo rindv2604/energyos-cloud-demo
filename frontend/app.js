@@ -4045,7 +4045,7 @@ function pad2(value) {
   return String(Math.max(0, Number(value) || 0)).padStart(2, '0');
 }
 
-function getVietnamNowParts() {
+function getVietnamNowParts(at = new Date()) {
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
       timeZone: 'Asia/Ho_Chi_Minh',
@@ -4055,7 +4055,7 @@ function getVietnamNowParts() {
       hour: '2-digit',
       minute: '2-digit',
       hourCycle: 'h23',
-    }).formatToParts(new Date());
+    }).formatToParts(at);
     const map = Object.fromEntries(parts.map(p => [p.type, Number(p.value)]));
     return {
       year: map.year,
@@ -4065,8 +4065,8 @@ function getVietnamNowParts() {
       minute: map.minute,
     };
   } catch (_) {
-    const d = new Date();
-    return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes() };
+    const d = new Date(at.getTime() + 7 * 3600000);
+    return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(), hour: d.getUTCHours(), minute: d.getUTCMinutes() };
   }
 }
 
@@ -4143,29 +4143,10 @@ function parsePickerValue(mode, raw, requireFuture = false) {
     const day = Math.min(daysInMonth(year, month), Math.max(1, Number(m[3])));
     const hour = Math.min(23, Math.max(0, Number(m[4])));
     const minute = Math.min(59, Math.max(0, Number(m[5])));
-    return { year, month, day, hour, minute, viewYear: year, viewMonth: month, timeValid: true };
+    const saved = { year, month, day, hour, minute, viewYear: year, viewMonth: month, timeValid: true };
+    if (!requireFuture || compareDateTimeParts(saved, now) > 0) return saved;
   }
-
-  // Default future datetime (+15 minutes in Vietnam UTC+7)
-  let { year, month, day, hour, minute } = now;
-  if (requireFuture) {
-    minute += 15;
-    if (minute >= 60) {
-      minute -= 60;
-      hour += 1;
-      if (hour >= 24) {
-        hour = 0;
-        day += 1;
-        const maxD = daysInMonth(year, month);
-        if (day > maxD) {
-          day = 1;
-          month += 1;
-          if (month > 12) { month = 1; year += 1; }
-        }
-      }
-    }
-  }
-  return { year, month, day, hour, minute, viewYear: year, viewMonth: month, timeValid: true };
+  return { ...now, viewYear: now.year, viewMonth: now.month, timeValid: true };
 }
 
 function serializePickerDraft(mode, draft) {
@@ -4358,12 +4339,9 @@ function buildCalendarSection(entry, draft) {
     draft.day = freshNow.day;
     draft.viewYear = freshNow.year;
     draft.viewMonth = freshNow.month;
-    if (entry.mode === 'datetime' && entry.requireFuture && compareDateTimeParts(draft, freshNow) <= 0) {
-      let nh = freshNow.hour;
-      let nm = freshNow.minute + 15;
-      if (nm >= 60) { nm -= 60; nh = Math.min(23, nh + 1); }
-      draft.hour = nh;
-      draft.minute = nm;
+    if (entry.mode === 'datetime' && entry.requireFuture) {
+      draft.hour = freshNow.hour;
+      draft.minute = freshNow.minute;
       draft.timeValid = true;
     }
     setPickerError('');
@@ -4511,6 +4489,28 @@ function buildTimeSection(entry, draft) {
   pickerSession.directInput = direct;
   top.append(lbl, direct);
   wrap.appendChild(top);
+
+  if (entry.requireFuture) {
+    const shortcuts = document.createElement('div');
+    shortcuts.className = 'lg-cal-quick-row';
+    shortcuts.style.flexWrap = 'wrap';
+    for (const minutes of [5, 15, 30, 60]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'lg-cal-today-btn';
+      button.style.flex = '1';
+      button.textContent = minutes === 60 ? '+1 giờ' : '+' + minutes + 'p';
+      button.setAttribute('aria-label', 'Chọn giờ hiện tại cộng ' + minutes + ' phút');
+      button.addEventListener('click', () => {
+        const next = getVietnamNowParts(new Date(Date.now() + minutes * 60000));
+        Object.assign(draft, next, { viewYear: next.year, viewMonth: next.month, timeValid: true });
+        setPickerError('');
+        renderPickerBody();
+      });
+      shortcuts.appendChild(button);
+    }
+    wrap.appendChild(shortcuts);
+  }
 
   const wheelsWrap = document.createElement('div');
   wheelsWrap.className = 'lg-time-wheels-wrap';
@@ -5039,7 +5039,7 @@ function setupLiquidPickers() {
 
   try {
     [
-      { id: 'offAt', mode: 'datetime', title: 'Hẹn giờ tự tắt tải', subtitle: 'Chỉ chọn thời điểm trong tương lai', placeholder: 'Chọn ngày & giờ tắt', icon: 'calendar', showTz: true, requireFuture: true, triggerChange: false },
+      { id: 'offAt', mode: 'datetime', title: 'Hẹn giờ tự tắt tải', subtitle: 'Chọn giờ tắt sau giờ hiện tại (giờ Việt Nam)', placeholder: 'Chọn ngày & giờ tắt', icon: 'calendar', showTz: true, requireFuture: true, triggerChange: false },
       { id: 'ruleOnTime', mode: 'time', title: 'Chọn giờ bật ổ cắm', subtitle: 'Định dạng 24 giờ', placeholder: 'Chọn giờ bật', icon: 'clock', showTz: true, triggerChange: false },
       { id: 'ruleOffTime', mode: 'time', title: 'Chọn giờ tắt ổ cắm', subtitle: 'Định dạng 24 giờ', placeholder: 'Chọn giờ tắt', icon: 'clock', showTz: true, triggerChange: false },
     ].forEach(enhancePickerInput);
