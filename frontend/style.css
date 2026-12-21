@@ -2086,8 +2086,6 @@ button:active:not(:disabled):not(.assistant-fab):not(.rule-toggle):not(.voice-ci
   display: grid;
   gap: 6px;
   margin-top: 10px;
-  max-height: 88px;
-  overflow-y: auto;
   color: var(--subtle);
   font: 500 11px "DM Mono", monospace;
 }
