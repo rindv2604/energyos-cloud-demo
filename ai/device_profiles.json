@@ -4,6 +4,15 @@
     "profile_id": "unassigned"
   },
   "public_datasets": {
+    "bidyutpi_fan": {
+      "name": "BidyutPi – quạt trần, dữ liệu tham khảo",
+      "url": "https://doi.org/10.17632/5jp4r7nnpw.1",
+      "authors": "Suvam Ghosh, Pallav Dutta, Rumpa Saha, Sourin Bhattacharya",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "sampling": "10 kHz",
+      "note": "Tính RMS, công suất và PF từ dạng sóng. Tên tệp ghi 50 W, mô tả ghi 60 W. Không phải dữ liệu Senko L1638."
+    },
     "refit": {
       "name": "REFIT Electrical Load Measurements",
       "url": "https://pureportal.strath.ac.uk/en/datasets/refit-electrical-load-measurements/",
@@ -40,6 +49,17 @@
       "ai_enabled": true,
       "calibration_required": false,
       "warning": "Chỉ dùng thử cho bóng khoảng 5 W. Thay bóng cần hiệu chỉnh lại."
+    },
+    "senko_l1638": {
+      "display_name": "Quạt Senko L1638",
+      "device_type": "fan",
+      "rated_power_w": 47,
+      "speed_levels": 3,
+      "spec_source": "https://www.dienmayxanh.com/quat/lung-senko-l1638",
+      "dataset": "Chưa có dữ liệu PZEM đã xác minh cho Senko L1638",
+      "ai_enabled": false,
+      "calibration_required": true,
+      "warning": "47 W là công suất định mức. Cần đo riêng từng tốc độ trước khi bật AI."
     },
     "fan": {
       "display_name": "Quạt",
