@@ -1832,7 +1832,21 @@ function drawSparkline(rows) {
   ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
 }
 
+let recentPower = true;
+$('powerWindow').addEventListener('click', () => {
+  recentPower = !recentPower;
+  setText('powerWindow', recentPower ? 'Xem toàn bộ' : 'Xem 20 mẫu cuối');
+  $('chartTooltip').hidden = true;
+  drawPowerChart(currentRows(), -1);
+});
+
 function drawPowerChart(rows, hoverIndex = chartState.powerHoverIndex) {
+  // One line must represent one device, even in the combined dashboard.
+  const latest = rows.slice().reverse().find(r => !r.simulation && !r.device_id?.includes('-sim-')) || rows.at(-1);
+  rows = rows.filter(r => r.device_id === latest?.device_id && r.power_w != null && Number.isFinite(Number(r.power_w)));
+  if (recentPower) rows = rows.slice(-20);
+  setText('chartRange', rows.length + ' mẫu gần nhất');
+  setText('chartDataLabel', 'Chưa có dữ liệu');
   const wrap = $('chart').parentElement; wrap.classList.toggle('empty', !rows.length); const canvas = $('chart');
   const { ctx, width, height } = resizeCanvas(canvas, window.innerWidth < 650 ? 230 : 300); ctx.clearRect(0, 0, width, height);
   const gridColor = cssVar('--chart-grid', 'rgba(195,170,255,0.12)');
@@ -1844,17 +1858,26 @@ function drawPowerChart(rows, hoverIndex = chartState.powerHoverIndex) {
   const cursorColor = cssVar('--chart-cursor', 'rgba(216,200,255,0.48)');
 
   const pad = { left: 46, right: 14, top: 16, bottom: 30 }; const values = rows.map(row => Number(row.power_w) || 0); const peak = Math.max(0, ...values);
-  const unit = 10 ** Math.floor(Math.log10(Math.max(1, peak)));
-  const max = Math.max(1, Math.ceil(peak * 1.12 / (unit / 5)) * (unit / 5)); const chartW = width - pad.left - pad.right; const chartH = height - pad.top - pad.bottom;
+  const low = Math.min(...values);
+  const span = Math.max(0.4, peak - low, peak * 0.05);
+  const min = low > span && peak > low ? Math.max(0, Math.floor((low - span * 0.15) * 10) / 10) : 0;
+  const rawStep = Math.max(0.1, (peak - min) * 1.12 / 4);
+  const unit = 10 ** Math.floor(Math.log10(rawStep));
+  const step = Math.ceil(rawStep / unit * 2) * unit / 2;
+  const max = min + 4 * step;
+  const yRatio = value => (max - value) / (max - min);
+  const chartW = width - pad.left - pad.right; const chartH = height - pad.top - pad.bottom;
   ctx.font = '10.5px "DM Mono", monospace'; ctx.lineWidth = 1; ctx.strokeStyle = gridColor; ctx.fillStyle = axisColor;
-  for (let i = 0; i <= 4; i++) { const y = pad.top + chartH * i / 4; ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(width - pad.right, y); ctx.stroke(); ctx.fillText(`${Number((max * (1 - i / 4)).toFixed(2))}`, 3, y + 4); }
-  if (max >= 2500) { const limitY = pad.top + chartH * (1 - 2500 / max); ctx.setLineDash([5, 4]); ctx.strokeStyle = limitColor; ctx.beginPath(); ctx.moveTo(pad.left, limitY); ctx.lineTo(width - pad.right, limitY); ctx.stroke(); ctx.setLineDash([]); }
+  for (let i = 0; i <= 4; i++) { const y = pad.top + chartH * i / 4; ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(width - pad.right, y); ctx.stroke(); ctx.fillText(`${Number((max - step * i).toFixed(2))}`, 3, y + 4); }
+  $('powerLimit').hidden = !(min <= 2500 && max >= 2500);
+  if (min <= 2500 && max >= 2500) { const limitY = pad.top + chartH * yRatio(2500); ctx.setLineDash([5, 4]); ctx.strokeStyle = limitColor; ctx.beginPath(); ctx.moveTo(pad.left, limitY); ctx.lineTo(width - pad.right, limitY); ctx.stroke(); ctx.setLineDash([]); }
   chartState.powerPoints = [];
   if (!values.length) return;
 
-  const points = values.map((value, i) => [pad.left + i * chartW / Math.max(1, values.length - 1), pad.top + chartH * (1 - value / max)]);
+  const points = values.map((value, i) => [pad.left + i * chartW / Math.max(1, values.length - 1), pad.top + chartH * yRatio(value)]);
   chartState.powerPoints = points.map(([x, y], i) => ({ x, y, row: rows[i] }));
 
+  if (points.length === 1) { ctx.fillStyle = lineColor; ctx.beginPath(); ctx.arc(...points[0], 3, 0, Math.PI * 2); ctx.fill(); }
   const gradient = ctx.createLinearGradient(0, pad.top, 0, pad.top + chartH); gradient.addColorStop(0, fillTop); gradient.addColorStop(1, fillEnd);
   ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.lineTo(points.at(-1)[0], pad.top + chartH); ctx.lineTo(points[0][0], pad.top + chartH); ctx.closePath(); ctx.fillStyle = gradient; ctx.fill();
   ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.strokeStyle = lineColor; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.stroke();
@@ -1882,7 +1905,7 @@ function drawPowerChart(rows, hoverIndex = chartState.powerHoverIndex) {
     ctx.fillText(timeFmt(row.measured_at || row.received_at), x, height - 8);
   });
   ctx.textAlign = 'left';
-  setText('chartDataLabel', `${rows.length} mẫu · cập nhật ${timeFmt(rows.at(-1).received_at)}`); setText('chartRange', `${rows.length} mẫu gần nhất`);
+  setText('chartDataLabel', `${latest.device_id} · ${+min.toFixed(2)}–${+max.toFixed(2)} W · cập nhật ${timeFmt(rows.at(-1).received_at)}`); setText('chartRange', `${rows.length} mẫu gần nhất`);
 }
 
 function drawDailyChart(rows, hoverIndex = chartState.dailyHoverIndex) {

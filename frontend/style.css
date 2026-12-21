@@ -2107,18 +2107,6 @@ button:active:not(:disabled):not(.assistant-fab):not(.rule-toggle):not(.voice-ci
 .schedule-status.completed { color: var(--status-ok); }
 .schedule-status.rejected { color: var(--status-danger); }
 
-.schedule-cancel {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  font-size: 16px;
-}
 
 /* ==========================================================================
    Socket Automation Scenarios (#control) — Clean Single-Authority Rules
@@ -6179,3 +6167,20 @@ footer a {
   flex-wrap: wrap;
   justify-content: center;
 }
+
+.schedule-item .schedule-action-btn {
+  width: auto;
+  min-width: max-content;
+  min-height: 40px;
+  height: auto;
+  padding: 8px 15px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.schedule-item { flex-wrap: wrap; }
+.schedule-item-actions { margin-left: auto; }
+#powerLimit[hidden] { display: none; }
+.chart-panel .legend { flex-wrap: wrap; }
+#chartDataLabel { overflow-wrap: anywhere; }

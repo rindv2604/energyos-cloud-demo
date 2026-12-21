@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=control-1">
+  <link rel="stylesheet" href="/static/style.css?v=scale-4">
 </head>
 <body>
   <div class="app-shell">
@@ -52,7 +52,7 @@
       </section>
 
       <section id="analytics" class="section-grid analytics-grid">
-        <article class="panel chart-panel"><div class="panel-heading"><div><span class="section-kicker">HISTORICAL DATA</span><h2>Biểu đồ công suất</h2></div><div class="panel-actions"><span id="chartRange" class="range-label">120 mẫu gần nhất</span><a id="csvLink" class="outline-btn" href="/api/measurements.csv">↓ CSV</a></div></div><div class="legend"><span><i class="legend-dot power"></i>Công suất (W)</span><span><i class="legend-dot limit"></i>Ngưỡng an toàn</span><span id="chartDataLabel" class="muted">Chưa có dữ liệu</span></div><div class="chart-wrap"><canvas id="chart" width="900" height="300"></canvas><div id="chartTooltip" class="chart-tooltip" hidden></div><div id="chartEmpty" class="empty-state">Chưa có dữ liệu đo để hiển thị</div></div></article>
+        <article class="panel chart-panel"><div class="panel-heading"><div><span class="section-kicker">HISTORICAL DATA</span><h2>Biểu đồ công suất</h2></div><div class="panel-actions"><span id="chartRange" class="range-label">120 mẫu gần nhất</span><a id="csvLink" class="outline-btn" href="/api/measurements.csv">↓ CSV</a></div></div><div class="legend"><span><i class="legend-dot power"></i>Công suất (W)</span><span id="powerLimit" hidden><i class="legend-dot limit"></i>Ngưỡng 2500 W</span><button id="powerWindow" type="button" class="outline-btn">Xem toàn bộ</button><span id="chartDataLabel" class="muted">Chưa có dữ liệu</span></div><div class="chart-wrap"><canvas id="chart" width="900" height="300"></canvas><div id="chartTooltip" class="chart-tooltip" hidden></div><div id="chartEmpty" class="empty-state">Chưa có dữ liệu đo để hiển thị</div></div></article>
         <article class="panel daily-panel"><div class="panel-heading"><div><span class="section-kicker">ENERGY ANALYTICS</span><h2>Tiêu thụ theo ngày</h2></div><span class="mini-badge">kWh</span></div><div class="daily-chart-wrap"><canvas id="dailyChart" width="390" height="220"></canvas><div id="dailyTooltip" class="chart-tooltip" hidden></div></div><div id="dailySummary" class="daily-summary"><strong>—</strong><span>Tổng 7 ngày gần nhất</span></div></article>
       </section>
 
@@ -323,6 +323,6 @@
       </footer>
     </form>
   </dialog>
-  <script src="/static/app.js?v=lamp-3"></script>
+  <script src="/static/app.js?v=scale-4"></script>
 </body>
 </html>
