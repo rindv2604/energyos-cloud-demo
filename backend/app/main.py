@@ -4,6 +4,9 @@ import csv
 import hmac
 import json
 import os
+import secrets
+from threading import Lock
+from time import monotonic
 from io import StringIO
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -65,21 +68,49 @@ stt_service = SttService(
 )
 
 
+_control_lock = Lock()
+_failed_pins: list[float] = []
+_control_sessions: dict[str, float] = {}
+
+
 def require_control(request: FastAPIRequest) -> None:
-    """Keep all paths to the physical relay closed without an operator key."""
+    """Relay routes accept only temporary sessions, never the short PIN."""
     if not settings.web_control_enabled:
         raise HTTPException(status_code=403, detail="Điều khiển Web đang tắt")
-    key = os.getenv("WEB_CONTROL_KEY", "").strip()
-    if not key:
-        raise HTTPException(status_code=503, detail="Máy chủ chưa thiết lập khóa điều khiển")
     auth = request.headers.get("authorization", "")
-    if not hmac.compare_digest(auth.encode(), ("Bearer " + key).encode()):
-        raise HTTPException(status_code=401, detail="Cần mở khóa điều khiển.")
+    with _control_lock:
+        if _control_sessions.get(auth, 0) <= monotonic():
+            raise HTTPException(status_code=401, detail="Cần mở khóa điều khiển.")
 
 
-@app.post("/api/control/unlock", dependencies=[Depends(require_control)])
-def check_control_key() -> Response:
-    return Response(status_code=204, headers={"Cache-Control": "no-store"})
+@app.post("/api/control/unlock")
+def check_control_key(request: FastAPIRequest, response: Response) -> dict:
+    if not settings.web_control_enabled:
+        raise HTTPException(status_code=403, detail="Điều khiển Web đang tắt")
+    key = os.getenv("WEB_CONTROL_PIN", "").strip()
+    if not re.fullmatch(r"[0-9]{6}", key):
+        raise HTTPException(status_code=503, detail="Chưa cấu hình mã 6 số")
+    auth = request.headers.get("authorization", "")
+    with _control_lock:
+        now = monotonic()
+        _failed_pins[:] = [t for t in _failed_pins if now - t < 300]
+        if len(_failed_pins) >= 5:
+            raise HTTPException(status_code=429, detail="Tạm khóa do nhập sai nhiều lần",
+                                headers={"Retry-After": str(int(_failed_pins[0] + 300 - now) + 1)})
+        if not hmac.compare_digest(auth.encode(), ("Bearer " + key).encode()):
+            if auth:
+                _failed_pins.append(now)
+            raise HTTPException(status_code=401, detail="Mã chưa đúng.")
+        _failed_pins.clear()
+        for token in list(_control_sessions):
+            if _control_sessions[token] <= now:
+                del _control_sessions[token]
+        if len(_control_sessions) >= 32:
+            del _control_sessions[next(iter(_control_sessions))]
+        token = secrets.token_urlsafe(32)
+        _control_sessions["Bearer " + token] = now + 12 * 3600
+    response.headers["Cache-Control"] = "no-store"
+    return {"token": token}
 
 
 @app.on_event("startup")

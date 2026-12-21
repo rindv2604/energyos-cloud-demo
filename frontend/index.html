@@ -314,8 +314,8 @@
     <form id="controlForm" method="dialog">
       <h2 id="controlTitle">Mở khóa điều khiển</h2>
       <p>Nhập mã riêng để dùng các nút bật, tắt và hẹn giờ. Mở khóa sẽ giữ nguyên trạng thái đèn.</p>
-      <label for="controlKey">Mã điều khiển</label>
-      <input type="password" id="controlKey" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="128" required>
+      <label for="controlKey">Mã điều khiển gồm 6 chữ số</label>
+      <input type="password" id="controlKey" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" minlength="6" maxlength="6" required>
       <p id="controlError" role="alert"></p>
       <footer>
         <button type="button" id="controlCancel" class="lg-picker-btn secondary">Hủy</button>
@@ -323,6 +323,6 @@
       </footer>
     </form>
   </dialog>
-  <script src="/static/app.js?v=control-1"></script>
+  <script src="/static/app.js?v=control-pin-2"></script>
 </body>
 </html>

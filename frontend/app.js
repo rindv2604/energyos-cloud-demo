@@ -2272,11 +2272,17 @@ $('controlForm').addEventListener('submit', async event => {
       method: 'POST', redirect: 'error', headers: { Authorization: 'Bearer ' + key }
     });
     if (!$('controlDialog').open || key !== $('controlKey').value.trim()) return;
-    if (res.status !== 204) {
+    if (res.status === 429) {
+      setText('controlError', 'Bạn đã nhập sai 5 lần. Thử lại sau ' + (res.headers.get('Retry-After') || 300) + ' giây.');
+      return;
+    }
+    if (res.status !== 200) {
       setText('controlError', res.status === 401 ? 'Mã chưa đúng. Bạn hãy thử lại.' : 'Chưa mở được điều khiển trên máy chủ.');
       return;
     }
-    controlKey = key;
+    const { token } = await res.json();
+    if (!token || !$('controlDialog').open || key !== $('controlKey').value.trim()) return;
+    controlKey = token;
     $('controlDialog').close();
     setText('controlLock', 'Khóa lại');
     setCommandFeedback('', '');
