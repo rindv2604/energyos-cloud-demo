@@ -180,6 +180,35 @@ def ai_info(device_id: str = Query("")) -> dict:
     return {"production": detector.info(device_id or None), "experiment": _experiment_ai_info()}
 
 
+def fan_status():
+    active = ingestor.fan_capture
+    counts = db.rows("SELECT fan_speed, count(*) AS n FROM measurements WHERE fan_session IS NOT NULL GROUP BY fan_speed")
+    return {"active": active, "counts": {r["fan_speed"]: r["n"] for r in counts}}
+
+
+@app.post("/api/fan/capture", dependencies=[Depends(require_control)])
+def set_fan_capture(body: dict):
+    from uuid import uuid4
+    from time import time
+    speed = body.get("speed")
+    if type(speed) is not int or not 0 <= speed <= 3:
+        raise HTTPException(status_code=422, detail="Chọn số quạt từ 1 đến 3 hoặc 0 để dừng.")
+    ingestor.fan_capture = {"id": uuid4().hex, "speed": speed, "start": time()} if speed else None
+    return fan_status()
+
+
+@app.get("/api/fan/data.csv")
+def fan_csv():
+    from io import StringIO
+    buf = StringIO()
+    cols = "fan_session,fan_speed,device_id,boot_session,sequence_no,measured_at,voltage_v,current_a,power_w,pf"
+    writer = csv.writer(buf)
+    writer.writerow(cols.split(","))
+    for row in db.rows("SELECT " + cols + " FROM measurements WHERE fan_session IS NOT NULL ORDER BY id"):
+        writer.writerow(row.values())
+    return Response(buf.getvalue(), media_type="text/csv", headers={"Content-Disposition":"attachment; filename=senko-l1638.csv","Cache-Control":"no-store"})
+
+
 @app.get("/api/device-profiles")
 def device_profiles() -> dict:
     """Expose the configured appliance types and public dataset references."""
@@ -199,7 +228,7 @@ def summary(device_id: str = Query("")) -> dict:
         latest = db.one("SELECT * FROM measurements ORDER BY received_at DESC LIMIT 1")
     devices = profile_registry.enrich_devices(db.rows("SELECT * FROM devices ORDER BY device_id"))
     production_ai = detector.info(device_id or None)
-    return {"latest": latest, "devices": devices, "ai_ready": production_ai["ready"], "web_control_enabled": settings.web_control_enabled, "ai": {"production": production_ai, "experiment": _experiment_ai_info()}}
+    return {"fan": fan_status(), "latest": latest, "devices": devices, "ai_ready": production_ai["ready"], "web_control_enabled": settings.web_control_enabled, "ai": {"production": production_ai, "experiment": _experiment_ai_info()}}
 
 
 @app.get("/api/measurements")
@@ -406,13 +435,13 @@ def range_cost(
 @app.get("/api/measurements.csv")
 def export_measurements(device_id: str = Query("")) -> StreamingResponse:
     params: tuple = (device_id,) if device_id else ()
-    sql = "SELECT sample_id,device_id,boot_session,sequence_no,measured_at,received_at,voltage_v,current_a,power_w,energy_kwh,pf,relay_on,is_backfill,ai_score FROM measurements"
+    sql = "SELECT sample_id,device_id,boot_session,sequence_no,measured_at,received_at,voltage_v,current_a,power_w,energy_kwh,pf,relay_on,is_backfill,ai_score,fan_session,fan_speed FROM measurements"
     if device_id:
         sql += " WHERE device_id=?"
     sql += " ORDER BY COALESCE(measured_at,received_at) ASC"
     rows = db.rows(sql, params)
     output = StringIO()
-    fields = ["sample_id", "device_id", "boot_session", "sequence_no", "measured_at", "received_at", "voltage_v", "current_a", "power_w", "energy_kwh", "pf", "relay_on", "is_backfill", "ai_score"]
+    fields = ["sample_id", "device_id", "boot_session", "sequence_no", "measured_at", "received_at", "voltage_v", "current_a", "power_w", "energy_kwh", "pf", "relay_on", "is_backfill", "ai_score", "fan_session", "fan_speed"]
     writer = csv.DictWriter(output, fieldnames=fields)
     writer.writeheader()
     writer.writerows(rows)

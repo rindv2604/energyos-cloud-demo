@@ -23,6 +23,7 @@ class BackendIngestor:
         self.ack_publisher = ack_publisher
         self._lamp_streak = 0
         self._lamp_boot = None
+        self.fan_capture = None
 
     def handle(self, mqtt_topic: str, payload: bytes | str) -> None:
         try:
@@ -72,7 +73,26 @@ class BackendIngestor:
                 data["power_delta_w"] = None
         score = None
         anomalous = False
-        if self.detector:
+        data.pop("fan_session", None)
+        data.pop("fan_speed", None)
+        capture = self.fan_capture
+        if capture and data["device_id"] == "esp32-meter-02":
+            # Snapshot a single server-side session. Never label delayed packets.
+            try:
+                ts = datetime.fromisoformat(measured_at.replace("Z", "+00:00")).timestamp()
+                age = datetime.now(timezone.utc).timestamp() - ts
+                valid = (capture["start"] <= ts and -2 <= age <= 25
+                         and not data.get("is_backfill") and not data.get("simulation")
+                         and not data.get("startup") and data.get("relay_on") in (True, 1)
+                         and 0 < float(data["power_w"]) < float("inf")
+                         and 0 < float(data["current_a"]) < float("inf")
+                         and 0 < float(data["voltage_v"]) < float("inf")
+                         and 0 <= float(data["pf"]) <= 1)
+            except (ValueError, KeyError, TypeError, OverflowError, OSError):
+                valid = False
+            if valid:
+                data.update(fan_session=capture["id"], fan_speed=capture["speed"])
+        elif self.detector:
             score, anomalous = self.detector.predict(data)
         inserted = self.db.insert_measurement(data, score)
         if self.ack_publisher:

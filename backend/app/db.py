@@ -111,6 +111,12 @@ class Database:
             CREATE INDEX IF NOT EXISTS idx_recurring_due ON recurring_rules(enabled,next_run_at);
             """)
 
+            columns = {row[1] for row in c.execute("PRAGMA table_info(measurements)")}
+            for name, kind in (("fan_session","TEXT"), ("fan_speed","INTEGER")):
+                if name not in columns:
+                    c.execute(f"ALTER TABLE measurements ADD COLUMN {name} {kind}")
+            c.execute("CREATE INDEX IF NOT EXISTS idx_fan_session ON measurements(fan_session)")
+
     def insert_measurement(self, m: dict[str, Any], ai_score: float | None = None) -> bool:
         with self.connect() as c:
             cur = c.execute("""
@@ -130,6 +136,9 @@ class Database:
                 last_measured_at=CASE WHEN excluded.last_measured_at IS NOT NULL THEN excluded.last_measured_at ELSE devices.last_measured_at END,
                 online=1
             """, (m["device_id"], m["received_at"], m.get("measured_at")))
+            if cur.rowcount and m.get("fan_session"):
+                c.execute("UPDATE measurements SET fan_session=?, fan_speed=? WHERE sample_id=?",
+                          (m["fan_session"],m["fan_speed"],m["sample_id"]))
             return cur.rowcount == 1
 
     def update_device_state(self, device_id: str, state: dict[str, Any], received_at: str) -> None:

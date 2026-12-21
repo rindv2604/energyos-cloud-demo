@@ -1706,8 +1706,35 @@ function setupVoiceInput() {
     });
   });
 }
-function currentDevice() { return $('deviceSelect').value; }
-function currentRows() { const id = currentDevice(); return id ? state.measurements.filter(row => row.device_id === id) : state.measurements; }
+function fanView() { return $('deviceSelect').value === 'senko_l1638'; }
+function currentDevice() { return fanView() ? 'esp32-meter-02' : $('deviceSelect').value; }
+function renderFanCapture() {
+  const info = state.summary?.fan;
+  const speed = info?.active?.speed;
+  $('fanPanel').hidden = !fanView() && !speed;
+  setText('fanStatus', speed ? 'Đang thu số ' + speed + ' · Chỉ dùng quạt trên ổ này' : 'Chưa thu · Chọn đúng số đang chạy trên quạt');
+  setText('fanCounts', [1,2,3].map(n => 'Số ' + n + ': ' + (info?.counts?.[n] || 0) + ' mẫu').join('  ·  '));
+  for (const btn of $('fanPanel').querySelectorAll('[data-speed]')) {
+    const n = Number(btn.dataset.speed);
+    btn.disabled = !info || (n ? !fanView() || n === speed : !speed);
+    btn.setAttribute('aria-pressed', String(n === speed));
+  }
+}
+$('fanPanel').addEventListener('click', async event => {
+  const btn = event.target.closest('button[data-speed]');
+  if (!btn || btn.disabled) return;
+  const speed = Number(btn.dataset.speed);
+  if (speed && !confirm('Xác nhận chỉ có quạt Senko L1638 đang chạy số ' + speed + ' trên ổ ESP32 số 02? Thao tác này chỉ ghi dữ liệu, không điều khiển quạt.')) return;
+  try {
+    const res = await controlFetch('/api/fan/capture', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({speed})});
+    if (!res.ok) throw new Error('Chưa cập nhật được phiên đo. Kiểm tra quyền điều khiển.');
+    state.summary.fan = await res.json();
+    renderFanCapture();
+    toast(speed ? 'Đã bắt đầu thu số ' + speed : 'Đã dừng thu. Nhớ tải CSV.');
+    refresh();
+  } catch (error) { toast(error.message); }
+});
+function currentRows() { const id = currentDevice(); return id ? state.measurements.filter(row => row.device_id === id && (id !== 'esp32-meter-02' || Boolean(row.fan_session) === fanView())) : state.measurements; }
 function updateUnreadBadge(count) { const badge = $('alertCount'); state.unreadCount = Math.max(0, Number(count) || 0); badge.textContent = state.unreadCount; badge.hidden = state.unreadCount === 0; badge.setAttribute('aria-label', `${state.unreadCount} cảnh báo chưa đọc`); }
 
 function mergeAlerts(items, preserveLocalReads = false) {
@@ -2085,14 +2112,15 @@ function renderSummary() {
 }
 
 function renderAI() {
-  const production = state.aiInfo?.production || state.summary?.ai?.production;
+  const fan = fanView() || (currentDevice() === defaultLamp && state.summary?.fan?.active);
+  const production = fan ? {ready:false, display_name:'Senko L1638',dataset:'PZEM · dữ liệu riêng theo tốc độ',warning:'Chưa huấn luyện. Chỉ thu mẫu khi bật phiên đo.',calibration_status:'required'} : state.aiInfo?.production || state.summary?.ai?.production;
   const id = currentDevice() || 'esp32-meter-02';
   const ready = production?.ready && production.device_id === id;
   const row = currentRows().filter(r => r.device_id === id && !r.is_backfill).at(-1);
   const stale = !row || Date.now() - Date.parse(row.received_at) > 30000;
   const score = ready && !stale && row.relay_on && row.ai_score != null ? Number(row.ai_score) : null;
   const anomaly = score != null && score < Number(production?.score_threshold ?? 0);
-  const aiAlerts = state.alerts.filter(a => a.alert_type === 'ai_anomaly' && a.device_id === id);
+  const aiAlerts = fan ? [] : state.alerts.filter(a => a.alert_type === 'ai_anomaly' && a.device_id === id);
   $('scoreRing').style.setProperty('--score', score == null ? '0%' : Math.max(0, Math.min(100, 50 + (production.score_threshold - score) * 100)) + '%');
   $('scoreRing').classList.toggle('anomaly', anomaly);
   setMetricText('aiScore', score == null ? '—' : fmt(score, 2));
@@ -2487,6 +2515,7 @@ function buildDeviceOptionModels(devices) {
     }
     models.push({ value: String(device.device_id || ''), label, tag });
   });
+  models.splice(1, 0, {value:'senko_l1638',label:'Quạt Senko L1638 · 47 W',tag:DEVICE_TYPE_BADGES.fan});
   return models;
 }
 
@@ -2810,7 +2839,7 @@ function populateDevices(devices) {
   }
   return resetToAll;
 }
-function updateCsvLink() { $('csvLink').href = `/api/measurements.csv${currentDevice() ? `?device_id=${encodeURIComponent(currentDevice())}` : ''}`; }
+function updateCsvLink() { $('csvLink').href = fanView() ? '/api/fan/data.csv' : `/api/measurements.csv${currentDevice() ? `?device_id=${encodeURIComponent(currentDevice())}` : ''}`; }
 
 function shiftIsoDate(isoDate, deltaDays) {
   const [y, m, d] = isoDate.split('-').map(Number);
@@ -2864,6 +2893,11 @@ async function refresh() {
       fetch(`/api/schedules${scheduleQuery}`).then(r => r.json()),
       fetch(`/api/ai/info${profileQuery || '?device_id=esp32-meter-02'}`).then(r => r.ok ? r.json() : null),
     ]);
+    if (device !== currentDevice()) return;
+    if (summary.fan?.active && !manualDeviceChoice && !fanView()) {
+      $('deviceSelect').value = 'senko_l1638';
+      syncDeviceTriggerDisplay();
+    }
     state.summary = summary;
     state.aiInfo = aiInfo;
     state.measurements = measurements;
@@ -2871,7 +2905,9 @@ async function refresh() {
     state.cost = cost;
     state.schedules = schedules;
     const deviceReset = populateDevices(summary.devices);
+    renderFanCapture();
     renderDeviceProfile(summary.devices);
+    if (controlDevice() === defaultLamp && (fanView() || summary.fan?.active)) setText('controlDeviceName', 'Ổ ESP32 số 02 · dùng chung đèn và quạt');
     if (deviceReset) return refresh();
 
     const latest = summary.latest?.measured_at || summary.latest?.received_at;
@@ -3594,7 +3630,8 @@ function setupTactileInteractions() {
 setupTactileInteractions();
 setupChartInteractions();
 
-$('deviceSelect').addEventListener('change', refresh); $('priceInput').addEventListener('change', () => { state.priceTouched = true; refresh(); }); $('refreshBtn').addEventListener('click', refresh); window.addEventListener('resize', () => { const rows = currentRows(); drawSparkline(rows); drawPowerChart(rows); drawDailyChart(state.daily); });
+let manualDeviceChoice = false;
+$('deviceSelect').addEventListener('change', () => { manualDeviceChoice = true; renderFanCapture(); refresh(); }); $('priceInput').addEventListener('change', () => { state.priceTouched = true; refresh(); }); $('refreshBtn').addEventListener('click', refresh); window.addEventListener('resize', () => { const rows = currentRows(); drawSparkline(rows); drawPowerChart(rows); drawDailyChart(state.daily); });
 $('onBtn').addEventListener('click', () => sendCommand(true)); $('offBtn').addEventListener('click', () => sendCommand(false));
 async function createSchedule() { const device = controlDevice(); const value = $('offAt').value; if (!device) return toast('Chưa có thiết bị để đặt lịch.'); if (!value) return toast('Chọn thời điểm tự tắt trước.'); try { const isoRunAt = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? new Date(`${value}:00+07:00`).toISOString() : new Date(value).toISOString(); const response = await controlFetch('/api/schedules', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ device_id:device, action:'OFF', run_at:isoRunAt }) }); const data = await response.json(); if (!response.ok) throw new Error(data.detail || 'Không thể đặt lịch'); toast(`Đã đặt lịch tắt lúc ${dateFmt(data.run_at)}.`); $('offAt').value = ''; syncPickerTrigger('offAt'); refresh(); } catch (error) { toast(error.message); } }
 async function clearData() { if (!window.confirm('Xóa toàn bộ mẫu đo, cảnh báo và lịch sử lệnh? Model AI sẽ được giữ lại.')) return; try { const response = await fetch('/api/data/clear', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ confirm:'CLEAR' }) }); const data = await response.json(); if (!response.ok) throw new Error(data.detail || 'Không thể xóa dữ liệu'); setText('clearDataStatus', `Đã xóa ${Object.values(data.cleared).reduce((sum, value) => sum + value, 0)} bản ghi.`); toast('Đã xóa dữ liệu telemetry.'); refresh(); } catch (error) { toast(error.message); } }

@@ -6182,3 +6182,10 @@ footer a {
 #powerLimit[hidden] { display: none; }
 .chart-panel .legend { flex-wrap: wrap; }
 #chartDataLabel { overflow-wrap: anywhere; }
+
+#fanPanel[hidden] {display:none}
+#fanPanel {padding:18px; margin-bottom:16px; line-height:1.55}
+#fanPanel .outline-btn {min-height:42px; width:auto; border-radius:22px}
+#fanPanel button:disabled {opacity:.5}
+#fanPanel button[aria-pressed=true] {background:#58429e;opacity:1}
+#fanStatus {margin-top:6px;color:var(--muted)}
