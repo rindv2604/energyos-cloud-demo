@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=fan-1">
+  <link rel="stylesheet" href="/static/style.css?v=schedule-5">
 </head>
 <body>
   <div class="app-shell">
@@ -42,19 +42,6 @@
         <div class="device-picker"><label id="deviceSelectLabel" for="deviceSelect">Thiết bị đang xem</label><div id="deviceSelectWrap" class="select-wrap"><select id="deviceSelect" aria-labelledby="deviceSelectLabel"><option value="">Tất cả thiết bị</option></select></div></div>
       </section>
 
-      <section class="panel" id="fanPanel" hidden aria-label="Thu dữ liệu quạt">
-        <strong>Senko L1638 · 47 W · ESP32 số 02</strong>
-        <p id="fanStatus" aria-live="polite"></p>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">
-          <button type="button" class="outline-btn" data-speed="1" disabled>Thu số 1</button>
-          <button type="button" class="outline-btn" data-speed="2" disabled>Thu số 2</button>
-          <button type="button" class="outline-btn" data-speed="3" disabled>Thu số 3</button>
-          <button type="button" class="outline-btn" data-speed="0" disabled>Dừng thu</button>
-          <a class="outline-btn" href="/api/fan/data.csv">↓ CSV quạt</a>
-        </div>
-        <strong id="fanCounts"></strong>
-        <p class="panel-note">Số đo trực tiếp và tiền điện theo ổ cắm. CSV quạt chỉ ghi mẫu mới khi tải bật. Dừng trước khi đổi tốc độ hoặc đổi tải. Tải CSV sau mỗi phiên vì Render có thể mất dữ liệu khi khởi động lại.</p>
-      </section>
       <section class="kpi-grid" aria-label="Số liệu realtime">
         <article class="power-card card-glow"><div class="card-top"><span class="label">CÔNG SUẤT HIỆN TẠI</span><span id="powerTrend" class="trend neutral">—</span></div><div class="power-value"><strong id="power">—</strong><span>W</span></div><div class="power-foot"><span id="powerCaption">Chưa có mẫu đo</span><span id="relayMini" class="relay-chip">Relay —</span></div><canvas id="sparkline" width="420" height="70" aria-label="Biểu đồ công suất gần đây"></canvas></article>
         <article class="metric-card"><div class="metric-head"><span class="label">ĐIỆN ÁP</span><span class="metric-icon cyan">V</span></div><strong id="voltage">—</strong><span class="unit">Volt</span><div class="meter-line"><i id="voltageBar" style="width:0%"></i></div><small>Ổn định danh định</small></article>
@@ -336,6 +323,6 @@
       </footer>
     </form>
   </dialog>
-  <script src="/static/app.js?v=fan-1"></script>
+  <script src="/static/app.js?v=lamp-default-7"></script>
 </body>
 </html>
