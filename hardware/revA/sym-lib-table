@@ -1,0 +1,1 @@
+(sym_lib_table (lib (name "EnergyOS") (type "KiCad") (uri "${KIPRJMOD}/EnergyOS.kicad_sym") (options "") (descr "RevA functional symbols")))

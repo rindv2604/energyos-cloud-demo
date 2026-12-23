@@ -1,0 +1,66 @@
+** Drc report for EnergyOS_IoT_RevA_concept.kicad_pcb **
+** Created on 2026-12-03T11:17:21 **
+** Report includes: Errors, Warnings **
+
+** Found 0 DRC violations **
+
+** Found 12 unconnected pads **
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(27.5000 mm, 39.1900 mm): Pad L_FUNC [/AC_L_PROTECTED] of PS1 on F.Cu
+    @(64.0000 mm, 45.2700 mm): PTH pad COM_FUNC [/AC_L_PROTECTED] of K1
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(27.5000 mm, 46.8100 mm): Pad GND_FUNC [/GND_DC] of PS1 on F.Cu
+    @(27.5000 mm, 81.6500 mm): PTH pad GND_FUNC [/GND_DC] of M1
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(64.0000 mm, 40.1900 mm): PTH pad GND_FUNC [/GND_DC] of K1
+    @(27.5000 mm, 46.8100 mm): Pad GND_FUNC [/GND_DC] of PS1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(112.0000 mm, 44.0300 mm): Track [/GND_DC] on B.Cu, length 37.0000 mm
+    @(64.0000 mm, 40.1900 mm): PTH pad GND_FUNC [/GND_DC] of K1
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(162.0000 mm, 105.0000 mm): PTH pad 1 [/GND_DC] of D1
+    @(149.0000 mm, 51.6500 mm): Track [/GND_DC] on B.Cu, length 8.0000 mm
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(64.0000 mm, 47.8100 mm): PTH pad NO_FUNC [/AC_L_SWITCHED] of K1
+    @(64.5000 mm, 110.4600 mm): Pad L_FUNC [/AC_L_SWITCHED] of X1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(27.5000 mm, 44.2700 mm): Pad VO_FUNC [/5V_ISOLATED] of PS1 on F.Cu
+    @(27.5000 mm, 79.1100 mm): PTH pad 5V_FUNC [/5V_ISOLATED] of M1
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(64.0000 mm, 37.6500 mm): PTH pad VCC_FUNC [/5V_ISOLATED] of K1
+    @(27.5000 mm, 44.2700 mm): Pad VO_FUNC [/5V_ISOLATED] of PS1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(112.0000 mm, 41.4900 mm): PTH pad VIN_LOG [/5V_ISOLATED] of U1
+    @(64.0000 mm, 37.6500 mm): PTH pad VCC_FUNC [/5V_ISOLATED] of K1
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(27.5000 mm, 41.7300 mm): Pad N_FUNC [/AC_N_PROTECTED] of PS1 on F.Cu
+    @(64.5000 mm, 113.0000 mm): Pad N_FUNC [/AC_N_PROTECTED] of X1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(27.5000 mm, 94.3500 mm): PTH pad CT_A_FUNC [/CT_A] of M1
+    @(67.5000 mm, 77.7300 mm): Pad A_FUNC [/CT_A] of T1 on F.Cu
+[unconnected_items]: Missing connection between items
+    Local override; error
+    @(27.5000 mm, 96.8900 mm): PTH pad CT_B_FUNC [/CT_B] of M1
+    @(67.5000 mm, 80.2700 mm): Pad B_FUNC [/CT_B] of T1 on F.Cu
+
+** Found 0 Footprint errors **
+
+** Ignored checks **
+    - Footprint has no courtyard defined
+    - Track endpoint not centered on via
+    - Tuning profile track geometries
+    - Footprint doesn't match symbol's footprint filters
+    - Footprint component type doesn't match footprint pads
+
+** End of Report **

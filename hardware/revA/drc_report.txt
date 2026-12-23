@@ -1,0 +1,22 @@
+** Drc report for EnergyOS_IoT_RevA.kicad_pcb **
+** Created on 2026-12-03T11:43:04 **
+** Report includes: Errors, Warnings **
+
+** Found 0 DRC violations **
+
+** Found 0 unconnected pads **
+
+** Found 2 Footprint errors **
+[missing_footprint]: Thiếu dấu chân linh kiện DS1 (ST7735S_8PIN_FUNCTIONAL)
+    Local override; warning
+[missing_footprint]: Thiếu dấu chân linh kiện U1 (ESP32_CP2102_LOGICAL)
+    Local override; warning
+
+** Ignored checks **
+    - Footprint has no courtyard defined
+    - Track endpoint not centered on via
+    - Tuning profile track geometries
+    - Footprint doesn't match symbol's footprint filters
+    - Footprint component type doesn't match footprint pads
+
+** End of Report **

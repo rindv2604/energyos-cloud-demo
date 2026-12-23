@@ -1,0 +1,12 @@
+Reference,Component,Footprint,Pin count,Pin pitch,Body dimensions,Mounting holes,Height,Source,Verification status,Mechanical status
+U1,ESP32 CP2102,ESTIMATE_U1 concept only,14 logical pads used,2.54mm assumed,35x55mm assumed,CHƯA ĐO,CHƯA ĐO,No exact board drawing,Unverified,Not a module socket
+M1,PZEM-004T V3 100A,ESTIMATE_M1 concept only,8 logical pads,2.54mm assumed,36x55mm assumed,CHƯA ĐO,CHƯA ĐO,No exact module drawing,Unverified,Not a module socket
+K1,RY-RL5V101,ESTIMATE_K1 concept only,6 logical pads,2.54mm assumed,35x22mm assumed,CHƯA ĐO,CHƯA ĐO,No exact module drawing,Unverified,Not a module socket
+PS1,HLK-PM01,ESTIMATE_PS1 concept only,4 logical SMD pads,2.54mm assumed,36x24mm assumed,CHƯA ĐO,CHƯA ĐO,Vendor rating only,Unverified,Not a mounting footprint
+DS1,ST7735S,ESTIMATE_DS1 concept only,8 logical THT pads,2.54mm assumed,39x54mm assumed,CHƯA ĐO,CHƯA ĐO,No exact breakout drawing,Unverified,Not an approved header
+T1,PZCT-02,ESTIMATE_T1 concept only,2 logical SMD pads,2.54mm assumed,28x29mm assumed,CHƯA ĐO,CHƯA ĐO,No exact CT drawing,Unverified,Not a CT footprint
+X1,SOPOKA T32,ESTIMATE_X1 concept only,3 logical SMD pads,2.54mm assumed,34x29mm assumed,CHƯA ĐO,CHƯA ĐO,No exact socket drawing,Unverified,Not a socket footprint
+BZ1,TMB12A05,ESTIMATE_BZ1 concept only,2 logical SMD pads,2.54mm assumed,19x19mm assumed,CHƯA ĐO,CHƯA ĐO,No exact buzzer drawing,Unverified,Not a buzzer footprint
+S1/S2,B3F-4055,EnergyOS:SW_SPST_Omron_B3F-40xx,4 physical pads,KiCad stock family,Stock family; compare page 6,Not applicable,Variant-specific,Omron A070-E1 + KiCad 10,Provisional,Actual purchased switches not measured
+D1,Red LED 5mm,EnergyOS:LED_D5.0mm,2 physical pads,KiCad stock family,Generic 5mm,Not applicable,CHƯA ĐO,KiCad 10 stock library,Provisional,Actual LED lead pitch unmeasured
+R1,Series 330R proposed,EnergyOS:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,2 physical pads,7.62mm,6.3x2.5mm candidate,Not applicable,CHƯA ĐO,KiCad 10 stock library,Provisional,Part number unselected

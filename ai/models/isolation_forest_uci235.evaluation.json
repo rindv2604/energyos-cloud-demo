@@ -1,0 +1,32 @@
+{
+  "evaluated_at": "2026-12-11T17:27:19.669663+00:00",
+  "model_name": "Isolation Forest UCI-235 experiment",
+  "model_version": "uci235-v1",
+  "dataset": "UCI Individual Household Electric Power Consumption",
+  "split": {
+    "method": "chronological",
+    "test_fraction": 0.2,
+    "test_rows": 409856,
+    "test_start": "2010-02-05 04:29:00"
+  },
+  "predictions": {
+    "normal": 408286,
+    "anomaly": 1570,
+    "anomaly_rate": 0.0038306136789506558
+  },
+  "score": {
+    "min": -0.11033565708845583,
+    "max": 0.29273119632313643,
+    "mean": 0.23919873598386426,
+    "quantiles": {
+      "0.01": 0.041823333332506755,
+      "0.05": 0.12735783158727654,
+      "0.5": 0.2561933459448975,
+      "0.95": 0.2898275209093589,
+      "0.99": 0.29124213646088565
+    }
+  },
+  "labels_available": false,
+  "accuracy": null,
+  "note": "UCI không có nhãn bất thường; đây là đánh giá mô tả trên tập test theo thời gian, không phải accuracy/recall."
+}

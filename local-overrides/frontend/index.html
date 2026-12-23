@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0b1a">
+  <title>EnergyOS · Giám sát điện năng</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="/static/cloud.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css?v=schedule-5">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark"><span></span><span></span><span></span></div><div><strong>Energy<span>OS</span></strong><small>IoT POWER LAB</small></div></div>
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <span id="navSelection" class="nav-selection" aria-hidden="true"></span>
+        <a class="nav-item active" href="#overview" aria-label="Tổng quan" aria-current="page" title="Tổng quan"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 9-9 11-9-11z"/><path d="M8 11h8M12 7v8"/></svg></span><span class="nav-label">Tổng quan</span><span class="nav-short" aria-hidden="true">Tổng quan</span></a>
+        <a class="nav-item" href="#analytics" aria-label="Phân tích dữ liệu" title="Phân tích dữ liệu"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 9 11l4 3 8-8M3 21h18"/></svg></span><span class="nav-label">Phân tích dữ liệu</span><span class="nav-short" aria-hidden="true">Phân tích</span></a>
+        <a class="nav-item" href="#ai" aria-label="AI bất thường" title="AI bất thường"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg></span><span class="nav-label">AI bất thường</span><span class="nav-short" aria-hidden="true">AI</span></a>
+        <a class="nav-item" href="#manual-control" aria-label="Điều khiển tải" title="Điều khiển tải"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10M6 5.5a9 9 0 1 0 12 0"/></svg></span><span class="nav-label">Điều khiển tải</span><span class="nav-short" aria-hidden="true">ĐK tải</span></a>
+        <a class="nav-item" href="#control" aria-label="Điều khiển ổ cắm" title="Điều khiển ổ cắm"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M9 9v4m6-4v4m-6 3h6"/></svg></span><span class="nav-label">Điều khiển ổ cắm</span><span class="nav-short" aria-hidden="true">Ổ cắm</span></a>
+        <a class="nav-item" href="#alerts" aria-label="Lịch sử cảnh báo" title="Lịch sử cảnh báo"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M12 20h.01"/></svg></span><span class="nav-label">Lịch sử cảnh báo</span><span class="nav-short" aria-hidden="true">Cảnh báo</span><b id="alertCount" class="nav-count" hidden>0</b></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="demo-note"><span id="sidebarStatusDot" class="status-dot"></span><div><b id="sidebarStatusTitle">Chế độ mô phỏng</b><small id="sidebarStatusSub">Chưa kết nối phần cứng</small></div></div>
+        <div class="sidebar-foot"><span>ESP32 · MQTT · AI</span><span>v1.0.0</span></div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <div class="mobile-brand"><div class="brand-mark"><span></span><span></span><span></span></div><strong>Energy<span>OS</span></strong></div>
+        <div class="breadcrumbs"><span>Dashboard</span><i>/</i><b>Giám sát điện năng</b></div>
+        <div class="top-actions"><div id="connectionBadge" class="connection-badge stale"><span class="status-dot"></span><span id="connectionText">Đang tải dữ liệu</span></div><button id="refreshBtn" class="icon-btn" title="Làm mới dữ liệu" aria-label="Làm mới dữ liệu">↻</button></div>
+      </header>
+
+      <section id="overview" class="welcome-row">
+        <div><div class="eyebrow">SMART ENERGY MONITORING</div><h1>Chào mừng đến với <span>EnergyOS.</span></h1><p>Theo dõi tải điện theo thời gian thực và phát hiện bất thường bằng AI.</p></div>
+        <div class="device-picker"><label id="deviceSelectLabel" for="deviceSelect">Thiết bị đang xem</label><div id="deviceSelectWrap" class="select-wrap"><select id="deviceSelect" aria-labelledby="deviceSelectLabel"><option value="">Tất cả thiết bị</option></select></div></div>
+      </section>
+
+      <section class="kpi-grid" aria-label="Số liệu realtime">
+        <article class="power-card card-glow"><div class="card-top"><span class="label">CÔNG SUẤT HIỆN TẠI</span><span id="powerTrend" class="trend neutral">—</span></div><div class="power-value"><strong id="power">—</strong><span>W</span></div><div class="power-foot"><span id="powerCaption">Chưa có mẫu đo</span><span id="relayMini" class="relay-chip">Relay —</span></div><canvas id="sparkline" width="420" height="70" aria-label="Biểu đồ công suất gần đây"></canvas></article>
+        <article class="metric-card"><div class="metric-head"><span class="label">ĐIỆN ÁP</span><span class="metric-icon cyan">V</span></div><strong id="voltage">—</strong><span class="unit">Volt</span><div class="meter-line"><i id="voltageBar" style="width:0%"></i></div><small>Ổn định danh định</small></article>
+        <article class="metric-card"><div class="metric-head"><span class="label">DÒNG ĐIỆN</span><span class="metric-icon blue">A</span></div><strong id="current">—</strong><span class="unit">Ampere</span><div class="meter-line blue-line"><i id="currentBar" style="width:0%"></i></div><small>Tải đang tiêu thụ</small></article>
+        <article class="metric-card"><div class="metric-head"><span class="label">NĂNG LƯỢNG</span><span class="metric-icon gold">kWh</span></div><strong id="energy">—</strong><span class="unit">Tích lũy</span><div class="metric-meta"><span>Hôm nay</span><b id="todayEnergy">— kWh</b></div><small>Đồng hồ PZEM</small></article>
+        <article class="metric-card"><div class="metric-head"><span class="label">HỆ SỐ CÔNG SUẤT</span><span class="metric-icon violet">PF</span></div><strong id="pf">—</strong><span class="unit">Power factor</span><div class="pf-dots"><i></i><i></i><i></i><i></i><i></i></div><small id="pfCaption">Chưa có dữ liệu</small></article>
+        <article class="metric-card relay-card"><div class="metric-head"><span class="label">TRẠNG THÁI RELAY</span><span id="relayIcon" class="metric-icon green">ON</span></div><strong id="relay">—</strong><span id="relayDetail" class="unit">Chưa xác nhận</span><div class="relay-status"><span id="relayDot" class="status-dot"></span><span id="relayConnection">Đang chờ thiết bị</span></div><small id="freshness">Chưa nhận dữ liệu</small></article>
+      </section>
+
+      <section id="analytics" class="section-grid analytics-grid">
+        <article class="panel chart-panel"><div class="panel-heading"><div><span class="section-kicker">HISTORICAL DATA</span><h2>Biểu đồ công suất</h2></div><div class="panel-actions"><span id="chartRange" class="range-label">120 mẫu gần nhất</span><a id="csvLink" class="outline-btn" href="/api/measurements.csv">↓ CSV</a></div></div><div class="legend"><span><i class="legend-dot power"></i>Công suất (W)</span><span id="powerLimit" hidden><i class="legend-dot limit"></i>Ngưỡng 2500 W</span><button id="powerWindow" type="button" class="outline-btn">Xem toàn bộ</button><span id="chartDataLabel" class="muted">Chưa có dữ liệu</span></div><div class="chart-wrap"><canvas id="chart" width="900" height="300"></canvas><div id="chartTooltip" class="chart-tooltip" hidden></div><div id="chartEmpty" class="empty-state">Chưa có dữ liệu đo để hiển thị</div></div></article>
+        <article class="panel daily-panel"><div class="panel-heading"><div><span class="section-kicker">ENERGY ANALYTICS</span><h2>Tiêu thụ theo ngày</h2></div><span class="mini-badge">kWh</span></div><div class="daily-chart-wrap"><canvas id="dailyChart" width="390" height="220"></canvas><div id="dailyTooltip" class="chart-tooltip" hidden></div></div><div id="dailySummary" class="daily-summary"><strong>—</strong><span>Tổng 7 ngày gần nhất</span></div></article>
+      </section>
+
+      <section id="finance" class="section-grid finance-grid">
+        <article class="panel cost-panel"><div class="panel-heading"><div><span class="section-kicker">BILLING ESTIMATE</span><h2>Ước tính tiền điện</h2></div><span class="mini-badge">VND / kWh</span></div><div class="finance-form finance-form--range"><div class="range-field-wrap"><span class="field-label">Từ ngày – Đến ngày</span><input id="rangeStart" type="hidden"><input id="rangeEnd" type="hidden"><button id="costRangeTrigger" class="lg-picker-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="lgPickerSheet"><span class="lg-picker-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="3.5"/><path d="M8 2.8v3.4M16 2.8v3.4M3.5 9.5h17"/></svg></span><span class="lg-picker-value">Chọn khoảng ngày</span><span class="lg-picker-caret" aria-hidden="true"></span></button></div><label>Đơn giá<input id="priceInput" type="number" min="1" step="100" value="2500"></label></div><div class="cost-result"><div><span>Điện năng trong khoảng</span><strong id="rangeEnergy">—</strong></div><div class="cost-total"><span>Thành tiền ước tính</span><strong id="rangeCost">—</strong></div></div><div class="day-cost-focus"><div><span>Ngày đang xem</span><strong id="selectedDayLabel">—</strong></div><div><span>Tiêu thụ</span><strong id="selectedDayEnergy">—</strong></div><div class="cost-total"><span>Chi phí ngày này</span><strong id="selectedDayCost">—</strong></div></div><div class="daily-cost-heading"><b>Chi phí theo ngày</b><span id="dailyCostAverage">—</span></div><div id="dailyCostList" class="daily-cost-list"><span>Chưa có dữ liệu ngày.</span></div><p class="panel-note">Bấm vào một ngày trong danh sách để xem chi tiết. Khoảng ngày tính đủ cả ngày đầu và ngày cuối theo giờ Việt Nam (UTC+7).</p></article>
+        <article class="panel data-panel"><div class="panel-heading"><div><span class="section-kicker">DATA MANAGEMENT</span><h2>Quản lý dữ liệu</h2></div><span class="lock-badge">⚠ Cẩn thận</span></div><p>Xóa dữ liệu đo, cảnh báo và lịch sử lệnh trong SQLite. Model AI và mã nguồn không bị xóa.</p><button id="clearDataBtn" class="danger-outline">⌫ Xóa dữ liệu đo</button><span id="clearDataStatus" class="panel-note">Thao tác không thể hoàn tác.</span></article>
+      </section>
+
+      <section class="section-grid insights-grid">
+        <article id="ai" class="panel ai-panel"><div class="panel-heading"><div><span class="section-kicker">MACHINE LEARNING</span><h2>AI Anomaly Detection</h2></div><span id="aiStatus" class="status-pill loading">Đang tải</span></div><div class="ai-body"><div id="scoreRing" class="score-ring"><div><strong id="aiScore">—</strong><span>điểm AI</span></div></div><div class="ai-copy"><div id="aiHeadline" class="ai-headline">Đang phân tích…</div><p id="aiDescription">Isolation Forest đang chờ mẫu đo phù hợp.</p><div class="ai-stats"><div><span>Số cảnh báo</span><b id="aiAlertCount">0</b></div><div><span>Mẫu gần nhất</span><b id="aiSampleTime">—</b></div></div></div></div><div class="ai-model-meta"><div><span>Model theo thiết bị</span><b id="aiModelVersion">—</b></div><div><span>Dataset profile</span><b id="aiDatasetName">—</b></div><div><span>Huấn luyện</span><b id="aiTrainedAt">—</b></div><p id="aiDatasetNote">Đang tải thông tin model…</p></div><div class="ai-note"><span>✦</span><span>AI chỉ cảnh báo, không tự điều khiển relay.</span></div></article>
+        <article id="manual-control" class="panel control-panel"><div class="panel-heading"><div><span class="section-kicker">SOCKET CONTROL</span><h2>Điều khiển tải</h2></div><span class="lock-badge">⌑ Bảo vệ</span></div><div class="control-device"><div class="device-avatar">02</div><div class="control-device-copy"><b id="controlDeviceName">ESP32 Meter · một bo</b><span id="controlConnection">Offline / chưa xác nhận</span></div></div><div class="manual-relay-row"><span>Trạng thái relay đã xác nhận</span><strong id="manualRelayBadge" class="manual-relay-badge">Chưa xác nhận</strong></div><div class="control-buttons"><button id="onBtn" class="control-btn on" type="button" disabled><span class="relay-button-icon" aria-hidden="true"></span><span class="btn-label">Bật tải</span></button><button id="offBtn" class="control-btn off" type="button" disabled><span class="relay-button-icon" aria-hidden="true"></span><span class="btn-label">Tắt tải</span></button></div><div id="commandFeedback" class="command-feedback" role="status" aria-live="polite" hidden><span class="cmd-spinner" aria-hidden="true"></span><span id="commandFeedbackText"></span></div><div class="schedule-box"><div class="schedule-title"><b>Hẹn giờ tự tắt</b><span>OFF an toàn</span></div><div class="schedule-form"><input id="offAt" type="datetime-local" aria-label="Thời điểm tự tắt"><button id="scheduleBtn" class="schedule-btn" type="button" disabled>Đặt lịch</button></div><div id="scheduleList" class="schedule-list"><span>Chưa có lịch tự tắt.</span></div></div><p id="controlHint" class="control-hint"><span>ⓘ</span> Lệnh Web đi tới relay trên ESP32 Meter và chỉ được coi là hoàn tất sau command_ack đúng ID. Điều khiển Web/hẹn giờ đang tắt mặc định.</p></article>
+      </section>
+
+      <section id="control" class="automation-page" aria-label="Điều khiển ổ cắm và kịch bản tự động">
+        <header class="automation-page-header">
+          <div>
+            <span class="section-kicker">SOCKET AUTOMATION</span>
+            <h1>Điều khiển ổ cắm</h1>
+            <p>Tạo lịch bật/tắt và quản lý từng kịch bản.</p>
+          </div>
+          <div class="automation-device"><span class="plug-icon">⌁</span><strong>ESP32 Meter</strong><span class="simulation-badge">Mô phỏng</span></div>
+        </header>
+
+        <article class="panel scenario-create-card">
+          <div class="automation-card-heading"><span class="automation-icon">＋</span><div><span class="section-kicker">AUTOMATION</span><h2>Thêm kịch bản</h2></div></div>
+          <form id="ruleForm" class="rule-form">
+            <label class="rule-name-field">Tên kịch bản<input id="ruleName" required maxlength="80" placeholder="Ví dụ: Quạt buổi trưa"></label>
+            <label class="rule-field">Bật lúc<input id="ruleOnTime" type="time" required></label>
+            <label class="rule-field">Tắt lúc<input id="ruleOffTime" type="time" required></label>
+            <div class="rule-field repeat-field"><span class="field-label">Lặp lại</span><div class="weekday-picks" role="group" aria-label="Các ngày lặp lại">
+              <label><input type="checkbox" value="0"><span>T2</span></label><label><input type="checkbox" value="1"><span>T3</span></label><label><input type="checkbox" value="2"><span>T4</span></label><label><input type="checkbox" value="3"><span>T5</span></label><label><input type="checkbox" value="4"><span>T6</span></label><label><input type="checkbox" value="5"><span>T7</span></label><label><input type="checkbox" value="6"><span>CN</span></label>
+            </div></div>
+            <button id="ruleSave" type="submit" class="scenario-add-btn"><span>＋</span> Thêm kịch bản</button>
+          </form>
+          <p class="panel-note scenario-note"><span>◷</span> Giờ Việt Nam (UTC+7). Kịch bản chỉ chạy khi Web Control được bật và ESP32 xác nhận bằng ACK.</p>
+        </article>
+
+        <article class="panel scenario-list-card">
+          <div class="panel-heading scenario-list-heading"><div class="automation-card-heading"><span class="automation-icon filled">⌁</span><div><span class="section-kicker">SCHEDULES</span><h2>Kịch bản đã tạo <span id="ruleCount" class="scenario-count">0 kịch bản</span></h2></div></div><span class="timezone-badge">UTC+7</span></div>
+          <div class="rules-table" role="table" aria-label="Danh sách kịch bản"><div class="rules-table-head" role="row"><span>Tên kịch bản</span><span>Bật lúc</span><span>Tắt lúc</span><span>Lặp lại</span><span>Kích hoạt kịch bản</span><span>Thao tác</span></div><div id="ruleList" class="rules-table-body">Chưa có kịch bản.</div></div>
+          <p class="scenario-footnote">ON: chạy theo lịch · OFF: tạm dừng kịch bản.</p>
+        </article>
+      </section>
+      <section id="alerts" class="panel alerts-panel"><div class="panel-heading"><div><span class="section-kicker">EVENT LOG</span><h2>Lịch sử cảnh báo</h2></div><div class="alert-heading-right"><div class="alert-filters"><button class="filter active" data-filter="all">Tất cả</button><button class="filter" data-filter="ai_anomaly">AI</button><button class="filter" data-filter="threshold">Ngưỡng</button><button class="filter" data-filter="auto_trip">Tự ngắt</button></div><div class="alert-actions"><button id="markAllAlertsRead" class="alert-action-btn" type="button">✓ Đã xem hết</button><button id="clearAlertLog" class="alert-action-btn danger" type="button">⌫ Xóa hết log</button></div></div></div><div id="alertsTable" class="alerts-table"><div class="table-empty">Chưa có cảnh báo nào.</div></div><button id="loadMoreAlerts" class="load-more-btn" type="button" hidden>Xem thêm 20 cảnh báo cũ hơn</button></section>
+      <footer><span>EnergyOS · Hệ thống giám sát điện năng IoT</span><span>Dashboard chỉ hiển thị trạng thái đã xác nhận từ ESP32 Meter · <a href="/health">API health</a></span></footer>
+    </main>
+  </div>
+  <div id="assistantBackdrop" class="assistant-backdrop" hidden></div>
+  <div id="assistantWidget" class="assistant-widget" data-stage="0">
+    <button id="assistantFab" class="assistant-fab" type="button" aria-label="Mở khung chat" aria-expanded="false" aria-controls="assistantPanel"><span class="assistant-fab-hint">Mình có thể hỗ trợ bạn</span><span class="assistant-fab-orb"><span class="assistant-fab-icon" aria-hidden="true"><span class="assistant-fab-cloud"><i class="cloud-eye left"></i><i class="cloud-eye right"></i></span></span></span><span class="assistant-fab-copy"><strong>Chat</strong><small>Hỏi EnergyOS</small></span><span class="assistant-fab-arrow">↗</span><span class="assistant-fab-pulse"></span></button>
+    <section id="assistantPanel" class="assistant-float-card" data-view="chat" data-voice="idle" tabindex="-1" hidden role="dialog" aria-label="Trợ lý EnergyOS">
+      <header class="assistant-float-header">
+        <div class="assistant-float-title">
+          <div class="cloud-mascot cloud-mascot--header" data-mascot-state="idle" aria-hidden="true">
+            <span class="cloud-mascot-badge">
+              <span class="cloud-mascot-rim"></span>
+              <span class="cloud-mascot-specular"></span>
+              <span class="cloud-mascot-figure">
+                <svg class="cloud-mascot-svg" viewBox="0 0 100 84" aria-hidden="true">
+                  <path class="cloud-body" d="M28 69h44c11.8 0 21-8.8 21-19.8 0-9.6-7.1-17.8-16.7-19.4C73.7 17.8 63 9 50 9c-11.2 0-20.8 6.8-24.6 16.5C15.1 26.8 7 35.4 7 46c0 12.7 9.4 23 21 23z"/>
+                  <path class="cloud-shade" d="M16 58c4.4 6.6 11.7 11 20 11h36c10.3 0 18.8-6.8 20.6-16-4.5 6.8-12.5 11.2-21.8 11.2H31.5c-6.2 0-11.7-2.4-15.5-6.2z"/>
+                  <path class="cloud-highlight" d="M34.5 22c4.8-5.6 13.5-8.4 21.5-6.3-5.6 1.5-10.8 4.4-14.6 8.3-2.6 2.7-6.1 2.1-6.9-2z"/>
+                  <g class="cloud-eyes">
+                    <rect class="cloud-eye-shape left" x="35.5" y="38.5" width="7.2" height="14.5" rx="3.6"/>
+                    <rect class="cloud-eye-shape right" x="57.3" y="38.5" width="7.2" height="14.5" rx="3.6"/>
+                  </g>
+                </svg>
+              </span>
+            </span>
+          </div>
+          <div class="assistant-title-copy">
+            <strong>Trợ lý EnergyOS</strong>
+            <small class="assistant-header-status"><i class="assistant-status-dot" aria-hidden="true"></i><span id="chatProvider">Sẵn sàng</span></small>
+          </div>
+        </div>
+        <div class="assistant-float-actions">
+          <button id="voiceBackHeaderBtn" class="assistant-hdr-btn" type="button" hidden title="Về cuộc trò chuyện" aria-label="Về cuộc trò chuyện">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H6"/><path d="M11 7l-5 5 5 5"/></svg>
+          </button>
+          <button id="newChatBtn" class="assistant-hdr-btn" type="button" title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </button>
+          <button id="voiceSpeedBtn" class="assistant-hdr-btn voice-speed-btn" type="button" data-rate="1.12" title="Tốc độ đọc: 1,12× (bấm để đổi 1× / 1,12× / 1,25×)" aria-label="Tốc độ đọc giọng nói: 1,12×">1,12×</button>
+          <button id="voiceOutputBtn" class="assistant-hdr-btn voice-output-btn" type="button" aria-pressed="true" title="Đọc tự động câu trả lời" aria-label="Tắt đọc tự động câu trả lời">
+            <svg class="icon-volume-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+            <svg class="icon-volume-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/></svg>
+          </button>
+          <button id="assistantClose" class="assistant-hdr-btn assistant-close-btn" type="button" title="Đóng trợ lý" aria-label="Đóng trợ lý">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="assistant-stage">
+        <div id="chatView" class="chat-view">
+          <div id="chatScrollArea" class="chat-scroll-area">
+            <div id="chatEmptyState" class="chat-empty-state">
+              <div class="cloud-mascot cloud-mascot--sm" data-mascot-state="idle" aria-hidden="true">
+                <span class="cloud-mascot-halo"></span>
+                <span class="cloud-mascot-ring"></span>
+                <span class="cloud-mascot-ring-pulse"></span>
+                <span class="cloud-mascot-badge">
+                  <span class="cloud-mascot-rim"></span>
+                  <span class="cloud-mascot-specular"></span>
+                  <span class="cloud-mascot-figure">
+                    <svg class="cloud-mascot-svg" viewBox="0 0 100 84" aria-hidden="true">
+                      <path class="cloud-body" d="M28 69h44c11.8 0 21-8.8 21-19.8 0-9.6-7.1-17.8-16.7-19.4C73.7 17.8 63 9 50 9c-11.2 0-20.8 6.8-24.6 16.5C15.1 26.8 7 35.4 7 46c0 12.7 9.4 23 21 23z"/>
+                      <path class="cloud-shade" d="M16 58c4.4 6.6 11.7 11 20 11h36c10.3 0 18.8-6.8 20.6-16-4.5 6.8-12.5 11.2-21.8 11.2H31.5c-6.2 0-11.7-2.4-15.5-6.2z"/>
+                      <path class="cloud-highlight" d="M34.5 22c4.8-5.6 13.5-8.4 21.5-6.3-5.6 1.5-10.8 4.4-14.6 8.3-2.6 2.7-6.1 2.1-6.9-2z"/>
+                      <g class="cloud-eyes">
+                        <rect class="cloud-eye-shape left" x="35.5" y="38.5" width="7.2" height="14.5" rx="3.6"/>
+                        <rect class="cloud-eye-shape right" x="57.3" y="38.5" width="7.2" height="14.5" rx="3.6"/>
+                      </g>
+                    </svg>
+                  </span>
+                </span>
+              </div>
+              <h3 class="chat-empty-title">Bạn muốn xem gì hôm nay?</h3>
+              <p class="chat-empty-sub">Hỏi về điện năng, chi phí, cảnh báo hoặc điều khiển relay.</p>
+              <div class="chat-suggestions" role="group" aria-label="Câu hỏi gợi ý">
+                <button type="button" data-chat-prompt="Công suất hiện tại bao nhiêu?">Công suất</button>
+                <button type="button" data-chat-prompt="Hôm nay tốn bao nhiêu tiền điện?">Tiền điện</button>
+                <button type="button" data-chat-prompt="Có cảnh báo nào chưa đọc không?">Cảnh báo</button>
+              </div>
+            </div>
+            <div id="chatMessages" class="chat-messages" aria-live="polite" aria-relevant="additions" hidden></div>
+          </div>
+
+          <div class="chat-composer-dock">
+            <form id="chatForm" class="chat-composer">
+              <div class="chat-entry">
+                <input id="chatInput" type="text" autocomplete="off" enterkeyhint="send" placeholder="Hỏi EnergyOS…" aria-label="Nhập câu hỏi cho Trợ lý EnergyOS">
+              </div>
+              <div class="chat-composer-actions">
+                <button id="voiceBtn" class="composer-btn voice-btn" type="button" title="Nói bằng micro" aria-label="Nói bằng micro" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M9 21h6"/></svg>
+                </button>
+                <button id="chatStopSpeakBtn" class="composer-btn stop-btn" type="button" hidden title="Dừng đọc" aria-label="Dừng đọc">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>
+                </button>
+                <button id="chatSendBtn" class="composer-btn chat-send" type="submit" title="Gửi câu hỏi" aria-label="Gửi câu hỏi">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6.5 10.5L12 5l5.5 5.5"/></svg>
+                </button>
+              </div>
+            </form>
+            <p class="assistant-safe-note"><span class="safe-dot" aria-hidden="true"></span><span>Lệnh bật/tắt relay luôn cần xác nhận và chờ ACK từ ESP32.</span></p>
+          </div>
+        </div>
+
+        <div id="voiceView" class="voice-view" data-voice-state="idle" hidden aria-label="Chế độ giọng nói">
+          <div class="voice-body">
+            <div class="voice-orb-stage" aria-hidden="true">
+              <div id="voiceMascot" class="cloud-mascot cloud-mascot--lg" data-mascot-state="idle">
+                <span class="cloud-mascot-halo"></span>
+                <span class="cloud-mascot-ring"></span>
+                <span class="cloud-mascot-ring-pulse"></span>
+                <span class="cloud-mascot-badge">
+                  <span class="cloud-mascot-rim"></span>
+                  <span class="cloud-mascot-specular"></span>
+                  <span class="cloud-mascot-figure">
+                    <svg class="cloud-mascot-svg" viewBox="0 0 100 84" aria-hidden="true">
+                      <path class="cloud-body" d="M28 69h44c11.8 0 21-8.8 21-19.8 0-9.6-7.1-17.8-16.7-19.4C73.7 17.8 63 9 50 9c-11.2 0-20.8 6.8-24.6 16.5C15.1 26.8 7 35.4 7 46c0 12.7 9.4 23 21 23z"/>
+                      <path class="cloud-shade" d="M16 58c4.4 6.6 11.7 11 20 11h36c10.3 0 18.8-6.8 20.6-16-4.5 6.8-12.5 11.2-21.8 11.2H31.5c-6.2 0-11.7-2.4-15.5-6.2z"/>
+                      <path class="cloud-highlight" d="M34.5 22c4.8-5.6 13.5-8.4 21.5-6.3-5.6 1.5-10.8 4.4-14.6 8.3-2.6 2.7-6.1 2.1-6.9-2z"/>
+                      <g class="cloud-eyes">
+                        <rect class="cloud-eye-shape left" x="35.5" y="38.5" width="7.2" height="14.5" rx="3.6"/>
+                        <rect class="cloud-eye-shape right" x="57.3" y="38.5" width="7.2" height="14.5" rx="3.6"/>
+                      </g>
+                    </svg>
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            <div class="voice-readout">
+              <div class="voice-status-wrap">
+                <p id="voiceStatus" class="voice-status-line" role="status" aria-live="polite">Sẵn sàng nghe</p>
+                <span id="voiceThinkingDots" class="voice-thinking-dots" hidden aria-hidden="true"><i></i><i></i><i></i></span>
+              </div>
+              <p id="voiceInterim" class="voice-interim" hidden></p>
+              <p id="voiceUserPrompt" class="voice-user-prompt" hidden></p>
+              <div id="voiceReplyCard" class="voice-reply-card" hidden>
+                <div id="voiceReplyText" class="voice-reply-text"></div>
+                <div id="voiceReplyActions" class="voice-reply-actions" hidden></div>
+              </div>
+              <p id="voiceErrorText" class="voice-error-text" role="alert" hidden></p>
+            </div>
+          </div>
+
+          <div id="voiceControls" class="voice-controls">
+            <div id="voiceCtrlOpening" class="voice-ctrl-group voice-ctrl-row" hidden>
+              <button type="button" class="voice-secondary-btn" data-voice-action="cancel-listen">Dừng</button>
+              <button type="button" class="voice-ghost-btn" data-voice-action="back-to-chat">Về cuộc trò chuyện</button>
+            </div>
+
+            <div id="voiceCtrlListening" class="voice-ctrl-group voice-ctrl-col" hidden>
+              <button id="voiceStopListenBtn" class="voice-circle-btn" type="button" aria-label="Dừng nghe">
+                <span class="voice-circle-ring" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
+                </span>
+                <span class="voice-circle-label">Dừng nghe</span>
+              </button>
+              <button type="button" class="voice-ghost-btn" data-voice-action="back-to-chat">Về cuộc trò chuyện</button>
+            </div>
+
+            <div id="voiceCtrlProcessing" class="voice-ctrl-group voice-ctrl-row" hidden>
+              <button type="button" class="voice-ghost-btn" data-voice-action="back-to-chat">Về cuộc trò chuyện</button>
+            </div>
+
+            <div id="voiceCtrlSpeaking" class="voice-ctrl-group voice-ctrl-row" hidden>
+              <button id="voiceStopSpeakBtn" class="voice-primary-btn stop-speaking" type="button" aria-label="Dừng đọc">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.8"/></svg>
+                <span>Dừng đọc</span>
+              </button>
+              <button type="button" class="voice-ghost-btn" data-voice-action="back-to-chat">Về cuộc trò chuyện</button>
+            </div>
+
+            <div id="voiceCtrlDone" class="voice-ctrl-group voice-ctrl-row" hidden>
+              <button id="voiceContinueBtn" class="voice-primary-btn" type="button">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>
+                <span>Nói tiếp</span>
+              </button>
+              <button type="button" class="voice-secondary-btn" data-voice-action="back-to-chat">Về cuộc trò chuyện</button>
+            </div>
+
+            <div id="voiceCtrlError" class="voice-ctrl-group voice-ctrl-row" hidden>
+              <button id="voiceRetryBtn" class="voice-primary-btn" type="button">Thử lại</button>
+              <button id="voiceKeyboardBtn" class="voice-secondary-btn" type="button">Nhập bằng bàn phím</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span id="assistantLiveAnnouncer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
+    </section>
+  </div>
+  <div id="alertModal" class="alert-modal" hidden><div class="alert-modal-backdrop" data-close-alert></div><section class="alert-modal-card" role="dialog" aria-modal="true" aria-labelledby="alertModalTitle"><button id="closeAlertModal" class="modal-close" type="button" aria-label="Đóng chi tiết">×</button><span id="alertModalType" class="section-kicker">CẢNH BÁO</span><h3 id="alertModalTitle">Chi tiết cảnh báo</h3><p id="alertModalMessage"></p><span id="alertModalMeta" class="alert-modal-meta"></span></section></div>
+  <div id="lgPickerOverlay" class="lg-picker-overlay" hidden>
+    <div id="lgPickerBackdrop" class="lg-picker-backdrop" data-picker-cancel></div>
+    <section id="lgPickerSheet" class="lg-picker-sheet" role="dialog" aria-modal="true" aria-labelledby="lgPickerTitle" tabindex="-1">
+      <div class="lg-picker-handle" aria-hidden="true"><span></span></div>
+      <header class="lg-picker-header">
+        <div>
+          <strong id="lgPickerTitle">Chọn thời gian</strong>
+          <small id="lgPickerSubtitle" hidden></small>
+        </div>
+        <span id="lgPickerTz" class="lg-picker-tz" hidden>UTC+7</span>
+      </header>
+      <div id="lgPickerBody" class="lg-picker-body"></div>
+      <p id="lgPickerError" class="lg-picker-error" role="alert" hidden></p>
+      <footer class="lg-picker-footer">
+        <button id="lgPickerCancel" class="lg-picker-btn secondary" type="button">Hủy</button>
+        <button id="lgPickerApply" class="lg-picker-btn primary" type="button">Áp dụng</button>
+      </footer>
+    </section>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/static/app.js?v=lamp-default-7"></script>
+</body>
+</html>

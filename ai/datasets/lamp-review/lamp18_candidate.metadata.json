@@ -1,0 +1,32 @@
+{
+  "model_name": "One-Class SVM",
+  "status": "UNVERIFIED - offline only",
+  "score_threshold": -0.1,
+  "threshold_status": "exploratory after inspecting groups, requires independent validation",
+  "features": [
+    "power_w",
+    "current_a",
+    "pf",
+    "power_delta_w"
+  ],
+  "train_samples": 19,
+  "holdout_samples": 9,
+  "train": {
+    "n": 19,
+    "flags": 0,
+    "minimum": -0.0002473612965162575,
+    "maximum": 0.028510570053543627
+  },
+  "holdout": {
+    "n": 9,
+    "flags": 0,
+    "minimum": -0.027188583822624734,
+    "maximum": 0.02476084907283882
+  },
+  "unverified_low": {
+    "n": 104,
+    "flags": 104,
+    "minimum": -0.24815157336241522,
+    "maximum": -0.24815157336241522
+  }
+}

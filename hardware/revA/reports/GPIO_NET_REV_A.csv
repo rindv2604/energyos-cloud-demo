@@ -1,0 +1,15 @@
+Function,Firmware GPIO,PCB connector pad,KiCad net,Module destination,Physical ESP32 header pin,Status
+Relay IN,26,J1-2,RELAY_CTL_ACTIVE_LOW,RY-RL5V101 IN,CHƯA XÁC NHẬN,Logic active-low in firmware; module threshold and boot state unverified
+PZEM receive,16,J2-3,PZEM_TX_RAW,PZEM TX,CHƯA XÁC NHẬN,Raw UART isolated from U1 GPIO16 pending voltage test and level adapter
+PZEM transmit,17,J2-4,ESP17_TO_PZEM_RX,PZEM RX,CHƯA XÁC NHẬN,Module input high threshold unverified
+TFT SCK,18,none,TFT_SCK,ST7735S SCL,CHƯA XÁC NHẬN,TFT breakout pin order unverified
+TFT MOSI,23,none,TFT_MOSI,ST7735S SDA,CHƯA XÁC NHẬN,TFT breakout pin order unverified
+TFT CS,5,none,TFT_CS,ST7735S CS,CHƯA XÁC NHẬN,Boot strapping interaction untested
+TFT DC,21,none,TFT_DC,ST7735S DC,CHƯA XÁC NHẬN,TFT breakout pin order unverified
+TFT RST,22,none,TFT_RST,ST7735S RST,CHƯA XÁC NHẬN,TFT breakout pin order unverified
+Button ON,32,none,BUTTON_ON,S1 pad 1,CHƯA XÁC NHẬN,Local PCB route only
+Button OFF,33,none,BUTTON_OFF,S2 pad 1,CHƯA XÁC NHẬN,Local PCB route only
+LED,2,none,LED_CTL,R1 pad 1,CHƯA XÁC NHẬN,Local PCB route only; boot strapping interaction untested
+Buzzer PWM,25,none,BUZZER_CTL_TBD,BZ1 via driver TBD,CHƯA XÁC NHẬN,Do not drive buzzer direct from GPIO
+5V input,N/A,J3-1,5V_ISOLATED,HLK-PM01 +5V DC,CHƯA XÁC NHẬN,ESP32 5V header physical position/USB isolation unverified
+DC ground,N/A,J3-2,GND_DC,HLK-PM01 0V DC,CHƯA XÁC NHẬN,AC neutral is separate

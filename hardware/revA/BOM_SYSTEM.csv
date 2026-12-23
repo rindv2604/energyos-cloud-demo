@@ -1,0 +1,14 @@
+Reference,Item,Quantity,Mounted_on_RevA_PCB,Status
+U1,ESP32 CP2102 DevKit MicroPython,1,No footprint yet,Physical header mapping/spacing CHƯA ĐO
+M1,PZEM-004T V3.0 100 A,1,No footprint yet,Terminal order and PCB variant CẦN XÁC NHẬN
+T1,PZCT-02 CT,1,No footprint yet,Compatibility and cable CHƯA ĐO
+K1,RY-RL5V101 relay module,1,No footprint yet,COM/NO/NC and drive level CẦN XÁC NHẬN
+PS1,Hi-Link HLK-PM01,1,No footprint yet,Exact pins and protection CẦN XÁC NHẬN
+DS1,ST7735S 1.8 inch TFT,1,No footprint yet,Power/pin order/spacing CHƯA ĐO
+S1/B3F-4055,ON tactile switch,1,Yes provisional Omron B3F-40xx,Confirm purchased part and lid height
+S2/B3F-4055,OFF tactile switch,1,Yes provisional Omron B3F-40xx,Confirm purchased part and lid height
+D1,Red LED 5 mm,1,Yes generic LED_D5.0mm,Polarity/forward voltage confirm
+R1,Series resistor 330 ohm proposed,1,Yes generic axial 7.62 mm pitch,Value/package design choice to verify
+BZ1,TMB12A05 buzzer,1,No footprint yet,Active/passive and driver CẦN XÁC NHẬN
+X1,SOPOKA T32 three-outlet socket,1,No footprint yet,Terminal/rating/mechanical CHƯA ĐO
+Jx,AC/control interconnects,CHƯA XÁC NHẬN,No footprint yet,Connector type/rating/quantity TBD

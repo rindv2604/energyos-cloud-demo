@@ -1,0 +1,11 @@
+Ref,PCB footprint,Pad count,Data basis,Placement,Verification,Remaining check
+J1,EnergyOS:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical,3,JST XH 2.5mm vendor datasheet + KiCad stock,Placed,Library pad/pitch checked; purchased part unverified,Match header/housing/crimp and orientation
+J2,EnergyOS:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,4,JST XH 2.5mm vendor datasheet + KiCad stock,Placed,Library pad/pitch checked; purchased part unverified,Match header/housing/crimp and orientation
+J3,EnergyOS:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,2,JST XH 2.5mm vendor datasheet + KiCad stock,Placed,Library pad/pitch checked; purchased part unverified,Match header/housing/crimp and orientation
+U1,NONE,38 expected physical header pins,No exact CP2102 DevKit board drawing,Missing,CHƯA XÁC NHẬN,Measure row spacing pitch pin order USB and antenna
+DS1,NONE,8 expected breakout pins,No exact TFT breakout drawing,Missing,CHƯA XÁC NHẬN,Measure pitch order body holes VDD and BLK
+BZ1,EnergyOS:Buzzer_12x9.5RM7.6,2,Named TMB12A05 document 12mm diameter 9.5mm height 7.6mm pitch,Placed candidate,CHƯA XÁC NHẬN for purchased item,Measure body pin spacing polarity and confirm manufacturer variant
+S1,EnergyOS:SW_SPST_Omron_B3F-40xx,4,Omron B3F family + KiCad stock,Placed candidate,Purchased item unverified,Check exact B3F-4055 body and cap
+S2,EnergyOS:SW_SPST_Omron_B3F-40xx,4,Omron B3F family + KiCad stock,Placed candidate,Purchased item unverified,Check exact B3F-4055 body and cap
+D1,EnergyOS:LED_D5.0mm,2,Generic KiCad LED footprint,Placed candidate,Purchased item unverified,Measure lead pitch and polarity
+R1,EnergyOS:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,2,Generic KiCad resistor footprint,Placed candidate,Purchased item unverified,Confirm package and value

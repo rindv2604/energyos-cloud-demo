@@ -1,0 +1,23 @@
+Function,GPIO,Physical_module_pin,Symbol_pin,Net,Footprint_pad,Destination,Evidence,Status
+Relay control,GPIO26,CẦN XÁC NHẬN,U1.GPIO26,RELAY_CTL_ACTIVE_LOW,CẦN XÁC NHẬN,K1.IN1,config.py + main.py,Logic confirmed / physical TBD
+PZEM UART receive,GPIO16,CẦN XÁC NHẬN,U1.GPIO16,PZEM_TX_TO_ESP16,CẦN XÁC NHẬN,M1.TX_TTL,config.py + main.py,Logic confirmed / voltage TBD
+PZEM UART transmit,GPIO17,CẦN XÁC NHẬN,U1.GPIO17,ESP17_TO_PZEM_RX,CẦN XÁC NHẬN,M1.RX_TTL,config.py + main.py,Logic confirmed / voltage TBD
+TFT clock,GPIO18,CẦN XÁC NHẬN,U1.GPIO18,TFT_SCK,CẦN XÁC NHẬN,DS1.SCL,config.py + display.py,Logic confirmed / module order TBD
+TFT MOSI,GPIO23,CẦN XÁC NHẬN,U1.GPIO23,TFT_MOSI,CẦN XÁC NHẬN,DS1.SDA,config.py + display.py,Logic confirmed / module order TBD
+TFT CS,GPIO5,CẦN XÁC NHẬN,U1.GPIO5,TFT_CS,CẦN XÁC NHẬN,DS1.CS,config.py + display.py,Logic confirmed / boot behavior TBD
+TFT DC,GPIO21,CẦN XÁC NHẬN,U1.GPIO21,TFT_DC,CẦN XÁC NHẬN,DS1.DC,config.py + display.py,Logic confirmed / module order TBD
+TFT reset,GPIO22,CẦN XÁC NHẬN,U1.GPIO22,TFT_RST,CẦN XÁC NHẬN,DS1.RST,config.py + display.py,Logic confirmed / module order TBD
+SPI MISO initialized without display wire,GPIO19,CẦN XÁC NHẬN,No external schematic pin,No external net,No pad,display.py SPI miso=Pin(19),Firmware config only; no TFT MISO terminal assumed
+Button ON,GPIO32,CẦN XÁC NHẬN,U1.GPIO32,BUTTON_ON,CẦN XÁC NHẬN,S1 pin 1 -> footprint pad 1,config.py + main.py,Switch footprint candidate matched / ESP pin TBD
+Button OFF,GPIO33,CẦN XÁC NHẬN,U1.GPIO33,BUTTON_OFF,CẦN XÁC NHẬN,S2 pin 1 -> footprint pad 1,config.py + main.py,Switch footprint candidate matched / ESP pin TBD
+LED control,GPIO2,CẦN XÁC NHẬN,U1.GPIO2,LED_CTL,CẦN XÁC NHẬN,R1 pin 1 -> footprint pad 1,config.py + main.py,LED local section routed / ESP pin TBD
+Buzzer PWM,GPIO25,CẦN XÁC NHẬN,U1.GPIO25,BUZZER_CTL_TBD,CẦN XÁC NHẬN,Driver/BZ1 TBD,config.py + main.py,Driver TBD
+ESP32 input supply,N/A,CẦN XÁC NHẬN,U1.VIN_LOG,5V_ISOLATED,CẦN XÁC NHẬN,PS1 +5V,config.py + BOM,Supply topology candidate / board input & USB TBD
+Control ground,N/A,CẦN XÁC NHẬN,U1.GND_LOG,GND_DC,CẦN XÁC NHẬN,PS1 0V + low voltage parts,BOM + schematic,AC neutral separate
+PZEM supply,N/A,CẦN XÁC NHẬN,M1.5V_FUNC,5V_ISOLATED,CẦN XÁC NHẬN,PS1 +5V,BOM + schematic,Current/terminal TBD
+Relay supply,N/A,CẦN XÁC NHẬN,K1.VCC_FUNC,5V_ISOLATED,CẦN XÁC NHẬN,PS1 +5V,BOM + schematic,Jumper/logic TBD
+TFT supply,N/A,CẦN XÁC NHẬN,DS1.VDD_FUNC,CẦN XÁC NHẬN,CẦN XÁC NHẬN,DS1 VDD/BLK,BOM,Open in ERC pending voltage
+LED series resistor,N/A,N/A,R1.1/R1.2,LED_CTL/LED_ANODE,1/2,D1 anode pad 2,Design choice 330R,PCB routed; value provisional
+LED cathode,N/A,N/A,D1.1,GND_DC,1,GND_DC,PCB + schematic,PCB routed
+ON switch return,N/A,N/A,S1.2,GND_DC,2,GND_DC,main.py PULL_UP,PCB routed
+OFF switch return,N/A,N/A,S2.2,GND_DC,2,GND_DC,main.py PULL_UP,PCB routed

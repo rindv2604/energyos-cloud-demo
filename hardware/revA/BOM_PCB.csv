@@ -1,0 +1,11 @@
+Reference,Value,Footprint,Quantity,Status
+J1,Relay harness 3 pin,EnergyOS:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical,1,PCB footprint placed; purchased header/housing/terminal and harness unverified
+J2,PZEM harness 4 pin,EnergyOS:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,1,PCB footprint placed; UART level adaptation unresolved
+J3,HLK DC output 2 pin,EnergyOS:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,1,PCB footprint placed; 5V 0.6A budget pending
+U1,ESP32 CP2102,,1,Required but physical socket footprint pending measurement
+DS1,ST7735S TFT,,1,Required but footprint and VDD/BLK pending
+BZ1,TMB12A05 buzzer,EnergyOS:Buzzer_12x9.5RM7.6,1,Footprint candidate from named-part dimensions; purchased item and drive circuit pending
+S1,B3F-4055 ON,EnergyOS:SW_SPST_Omron_B3F-40xx,1,Provisional family match; exact purchased body/lid fit unverified
+S2,B3F-4055 OFF,EnergyOS:SW_SPST_Omron_B3F-40xx,1,Provisional family match; exact purchased body/lid fit unverified
+D1,Red LED 5 mm,EnergyOS:LED_D5.0mm,1,Generic footprint; purchased lead spacing unverified
+R1,330R,EnergyOS:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,1,Design choice; package and LED current unverified

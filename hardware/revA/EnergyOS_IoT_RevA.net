@@ -1,0 +1,1678 @@
+(export
+	(version "E")
+	(design
+		(source ".\\hardware\\revA\\EnergyOS_IoT_RevA.kicad_sch")
+		(date "2026-12-03T02:04:24")
+		(tool "Eeschema 10.0.8")
+		(sheet
+			(number "1")
+			(name "/")
+			(tstamps "/")
+			(title_block
+				(title "EnergyOS IoT RevA functional schematic")
+				(company)
+				(rev "A - DEVELOPMENT")
+				(date)
+				(source "EnergyOS_IoT_RevA.kicad_sch")
+				(comment
+					(number "1")
+					(value "Not a physical terminal drawing; no module footprints assigned")
+				)
+				(comment
+					(number "2")
+					(value "")
+				)
+				(comment
+					(number "3")
+					(value "")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+	)
+	(components
+		(comp
+			(ref "BZ1")
+			(value "TMB12A05_FUNCTIONAL")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "EnergyOS")
+				(part "TMB12A05_FUNCTIONAL")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "EnergyOS_IoT_RevA")
+			)
+			(property
+				(name "Sheetfile")
+				(value "EnergyOS_IoT_RevA.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "ccc1b9bf-63a8-4523-b9e5-4bce5d77a539")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1_FUNC")
+						)
+						(pin
+							(num "2_FUNC")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D1")
+			(value "LED_RED_5MM_FUNCTIONAL")
+			(footprint "EnergyOS:LED_D5.0mm")
+			(fields
+				(field
+					(name "Footprint") "EnergyOS:LED_D5.0mm")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "EnergyOS")
+				(part "LED_RED_5MM_FUNCTIONAL")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "EnergyOS_IoT_RevA")
+			)
+			(property
+				(name "Sheetfile")
+				(value "EnergyOS_IoT_RevA.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "da3ddde2-76f7-4abe-ba7a-0edaca501d56")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "1")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "DS1")
+			(value "ST7735S_8PIN_FUNCTIONAL")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "EnergyOS")
+				(part "ST7735S_8PIN_FUNCTIONAL")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "EnergyOS_IoT_RevA")
+			)
+			(property
+				(name "Sheetfile")
+				(value "EnergyOS_IoT_RevA.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "237b2e55-854b-481d-a509-8f495245be2e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "VDD_FUNC")
+						)
+						(pin
+							(num "GND_FUNC")
+						)
+						(pin
+							(num "SCK_FUNC")
+						)
+						(pin
+							(num "MOSI_FUNC")
+						)
+						(pin
+							(num "CS_FUNC")
+						)
+						(pin
+							(num "DC_FUNC")
+						)
+						(pin
+							(num "RST_FUNC")
+						)
+						(pin
+							(num "BLK_FUNC")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "K1")
+			(value "RELAY_RY_RL5V101_FUNCTIONAL")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "EnergyOS")
+				(part "RELAY_RY_RL5V101_FUNCTIONAL")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "EnergyOS_IoT_RevA")
+			)
+			(property
+				(name "Sheetfile")
+				(value "EnergyOS_IoT_RevA.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "d370298b-ae7f-4a01-82cd-0291d70af5b0")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "VCC_FUNC")
+						)
+						(pin
+							(num "GND_FUNC")
+						)
+						(pin
+							(num "IN_FUNC")
+						)
+						(pin
+							(num "COM_FUNC")
+						)
+						(pin
+							(num "NO_FUNC")
+						)
+						(pin
+							(num "NC_FUNC")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "M1")
+			(value "PZEM004T_V3_100A_FUNCTIONAL")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "EnergyOS")
+				(part "PZEM004T_V3_100A_FUNCTIONAL")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "EnergyOS_IoT_RevA")
+			)
+			(property
+				(name "Sheetfile")
+				(value "EnergyOS_IoT_RevA.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "fc58418c-187b-4c28-8880-e7790ae19649")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "5V_FUNC")
+						)
+						(pin
+							(num "GND_FUNC")
+						)
+						(pin
+							(num "TX_FUNC")
+						)
+						(pin
+							(num "RX_FUNC")
+						)
+						(pin
+							(num "L_FUNC")
+						)
+						(pin
+							(num "N_FUNC")
+						)
+						(pin
+							(num "CT_A_FUNC")
+						)
+						(pin
+							(num "CT_B_FUNC")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "PS1")
+			(value "HLK_PM01_FUNCTIONAL")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "EnergyOS")
+				(part "HLK_PM01_FUNCTIONAL")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "EnergyOS_IoT_RevA")
+			)
+			(property
+				(name "Sheetfile")
+				(value "EnergyOS_IoT_RevA.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "2eaa46ae-6f69-40bc-ac95-1417d2d06c16")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "L_FUNC")
+						)
+						(pin
+							(num "N_FUNC")
+						)
+						(pin
+							(num "VO_FUNC")
+						)
+						(pin
+							(num "GND_FUNC")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R1")
+			(value "330R")
+			(footprint "EnergyOS:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal")
+			(fields
+				(field
+					(name "Footprint") "EnergyOS:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "EnergyOS")
+				(part "LED_RESISTOR_330R_PROPOSED")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "EnergyOS_IoT_RevA")
+			)
+			(property
+				(name "Sheetfile")
+				(value "EnergyOS_IoT_RevA.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "b0019c9a-e30c-460c-9275-cde6fcdcd257")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "S1")
+			(value "BUTTON_B3F4055_FUNCTIONAL")
+			(footprint "EnergyOS:SW_SPST_Omron_B3F-40xx")
+			(fields
+				(field
+					(name "Footprint") "EnergyOS:SW_SPST_Omron_B3F-40xx")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "EnergyOS")
+				(part "BUTTON_B3F4055_FUNCTIONAL")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "EnergyOS_IoT_RevA")
+			)
+			(property
+				(name "Sheetfile")
+				(value "EnergyOS_IoT_RevA.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "f4ca42e2-6cc6-4a03-8657-e5d5aaf95dd0")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "S2")
+			(value "BUTTON_B3F4055_FUNCTIONAL")
+			(footprint "EnergyOS:SW_SPST_Omron_B3F-40xx")
+			(fields
+				(field
+					(name "Footprint") "EnergyOS:SW_SPST_Omron_B3F-40xx")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "EnergyOS")
+				(part "BUTTON_B3F4055_FUNCTIONAL")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "EnergyOS_IoT_RevA")
+			)
+			(property
+				(name "Sheetfile")
+				(value "EnergyOS_IoT_RevA.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "54550c0f-8eb2-4123-a7ba-58e810a23ac6")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "T1")
+			(value "PZCT02_FUNCTIONAL")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "EnergyOS")
+				(part "PZCT02_FUNCTIONAL")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "EnergyOS_IoT_RevA")
+			)
+			(property
+				(name "Sheetfile")
+				(value "EnergyOS_IoT_RevA.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "6942d657-2aac-4b18-bc52-0c9f572ec98a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "A_FUNC")
+						)
+						(pin
+							(num "B_FUNC")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U1")
+			(value "ESP32_CP2102_LOGICAL")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "EnergyOS")
+				(part "ESP32_CP2102_LOGICAL")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "EnergyOS_IoT_RevA")
+			)
+			(property
+				(name "Sheetfile")
+				(value "EnergyOS_IoT_RevA.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "96c14316-8674-48a0-a4fa-18cd5129092d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "VIN_LOG")
+						)
+						(pin
+							(num "GND_LOG")
+						)
+						(pin
+							(num "GPIO16")
+						)
+						(pin
+							(num "GPIO17")
+						)
+						(pin
+							(num "GPIO26")
+						)
+						(pin
+							(num "GPIO18")
+						)
+						(pin
+							(num "GPIO23")
+						)
+						(pin
+							(num "GPIO5")
+						)
+						(pin
+							(num "GPIO21")
+						)
+						(pin
+							(num "GPIO22")
+						)
+						(pin
+							(num "GPIO32")
+						)
+						(pin
+							(num "GPIO33")
+						)
+						(pin
+							(num "GPIO2")
+						)
+						(pin
+							(num "GPIO25")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "X1")
+			(value "SOPOKA_T32_FUNCTIONAL")
+			(fields
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "EnergyOS")
+				(part "SOPOKA_T32_FUNCTIONAL")
+				(description "")
+			)
+			(property
+				(name "Sheetname")
+				(value "EnergyOS_IoT_RevA")
+			)
+			(property
+				(name "Sheetfile")
+				(value "EnergyOS_IoT_RevA.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "3104f3a5-2df0-4bb6-bbd8-c3c4b1459711")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "L_FUNC")
+						)
+						(pin
+							(num "N_FUNC")
+						)
+						(pin
+							(num "PE_FUNC")
+						)
+					)
+				)
+			)
+		)
+	)
+	(groups)
+	(variants)
+	(libparts
+		(libpart
+			(lib "EnergyOS")
+			(part "BUTTON_B3F4055_FUNCTIONAL")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "BUTTON_B3F4055_FUNCTIONAL")
+				(field
+					(name "Footprint") "EnergyOS:SW_SPST_Omron_B3F-40xx")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "GPIO_SIDE")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "GND_SIDE")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "EnergyOS")
+			(part "ESP32_CP2102_LOGICAL")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "ESP32_CP2102_LOGICAL")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "GND_LOG")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "GPIO2")
+					(name "GPIO2_LED")
+					(type "output")
+				)
+				(pin
+					(num "GPIO5")
+					(name "GPIO5_CS")
+					(type "output")
+				)
+				(pin
+					(num "GPIO16")
+					(name "GPIO16_RX")
+					(type "input")
+				)
+				(pin
+					(num "GPIO17")
+					(name "GPIO17_TX")
+					(type "output")
+				)
+				(pin
+					(num "GPIO18")
+					(name "GPIO18_SCK")
+					(type "output")
+				)
+				(pin
+					(num "GPIO21")
+					(name "GPIO21_DC")
+					(type "output")
+				)
+				(pin
+					(num "GPIO22")
+					(name "GPIO22_RST")
+					(type "output")
+				)
+				(pin
+					(num "GPIO23")
+					(name "GPIO23_MOSI")
+					(type "output")
+				)
+				(pin
+					(num "GPIO25")
+					(name "GPIO25_BUZZER")
+					(type "output")
+				)
+				(pin
+					(num "GPIO26")
+					(name "GPIO26_RELAY")
+					(type "output")
+				)
+				(pin
+					(num "GPIO32")
+					(name "GPIO32_ON")
+					(type "input")
+				)
+				(pin
+					(num "GPIO33")
+					(name "GPIO33_OFF")
+					(type "input")
+				)
+				(pin
+					(num "VIN_LOG")
+					(name "VIN_5V")
+					(type "power_in")
+				)
+			)
+		)
+		(libpart
+			(lib "EnergyOS")
+			(part "HLK_PM01_FUNCTIONAL")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "HLK_PM01_FUNCTIONAL")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "GND_FUNC")
+					(name "0V")
+					(type "power_out")
+				)
+				(pin
+					(num "L_FUNC")
+					(name "AC_L")
+					(type "power_in")
+				)
+				(pin
+					(num "N_FUNC")
+					(name "AC_N")
+					(type "power_in")
+				)
+				(pin
+					(num "VO_FUNC")
+					(name "+5V")
+					(type "power_out")
+				)
+			)
+		)
+		(libpart
+			(lib "EnergyOS")
+			(part "LED_RED_5MM_FUNCTIONAL")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "LED_RED_5MM_FUNCTIONAL")
+				(field
+					(name "Footprint") "EnergyOS:LED_D5.0mm")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "CATHODE")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "ANODE")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "EnergyOS")
+			(part "LED_RESISTOR_330R_PROPOSED")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "LED_RESISTOR_330R_PROPOSED")
+				(field
+					(name "Footprint") "EnergyOS:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "GPIO_SIDE")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "ANODE_SIDE")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "EnergyOS")
+			(part "PZCT02_FUNCTIONAL")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "PZCT02_FUNCTIONAL")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "A_FUNC")
+					(name "CT_A")
+					(type "passive")
+				)
+				(pin
+					(num "B_FUNC")
+					(name "CT_B")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "EnergyOS")
+			(part "PZEM004T_V3_100A_FUNCTIONAL")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "PZEM004T_V3_100A_FUNCTIONAL")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "5V_FUNC")
+					(name "5V")
+					(type "power_in")
+				)
+				(pin
+					(num "CT_A_FUNC")
+					(name "CT_A")
+					(type "passive")
+				)
+				(pin
+					(num "CT_B_FUNC")
+					(name "CT_B")
+					(type "passive")
+				)
+				(pin
+					(num "GND_FUNC")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "L_FUNC")
+					(name "AC_L_SENSE")
+					(type "passive")
+				)
+				(pin
+					(num "N_FUNC")
+					(name "AC_N_SENSE")
+					(type "passive")
+				)
+				(pin
+					(num "RX_FUNC")
+					(name "RX_TTL")
+					(type "input")
+				)
+				(pin
+					(num "TX_FUNC")
+					(name "TX_TTL")
+					(type "output")
+				)
+			)
+		)
+		(libpart
+			(lib "EnergyOS")
+			(part "RELAY_RY_RL5V101_FUNCTIONAL")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "RELAY_RY_RL5V101_FUNCTIONAL")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "COM_FUNC")
+					(name "COM")
+					(type "passive")
+				)
+				(pin
+					(num "GND_FUNC")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "IN_FUNC")
+					(name "IN1")
+					(type "input")
+				)
+				(pin
+					(num "NC_FUNC")
+					(name "NC_UNUSED")
+					(type "passive")
+				)
+				(pin
+					(num "NO_FUNC")
+					(name "NO")
+					(type "passive")
+				)
+				(pin
+					(num "VCC_FUNC")
+					(name "VCC")
+					(type "power_in")
+				)
+			)
+		)
+		(libpart
+			(lib "EnergyOS")
+			(part "SOPOKA_T32_FUNCTIONAL")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "SOPOKA_T32_FUNCTIONAL")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "L_FUNC")
+					(name "LOAD_L")
+					(type "passive")
+				)
+				(pin
+					(num "N_FUNC")
+					(name "LOAD_N")
+					(type "passive")
+				)
+				(pin
+					(num "PE_FUNC")
+					(name "PE_TBD")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "EnergyOS")
+			(part "ST7735S_8PIN_FUNCTIONAL")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "ST7735S_8PIN_FUNCTIONAL")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "BLK_FUNC")
+					(name "BLK_TBD")
+					(type "power_in")
+				)
+				(pin
+					(num "CS_FUNC")
+					(name "CS")
+					(type "input")
+				)
+				(pin
+					(num "DC_FUNC")
+					(name "DC")
+					(type "input")
+				)
+				(pin
+					(num "GND_FUNC")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "MOSI_FUNC")
+					(name "SDA")
+					(type "input")
+				)
+				(pin
+					(num "RST_FUNC")
+					(name "RST")
+					(type "input")
+				)
+				(pin
+					(num "SCK_FUNC")
+					(name "SCL")
+					(type "input")
+				)
+				(pin
+					(num "VDD_FUNC")
+					(name "VDD_TBD")
+					(type "power_in")
+				)
+			)
+		)
+		(libpart
+			(lib "EnergyOS")
+			(part "TMB12A05_FUNCTIONAL")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "TMB12A05_FUNCTIONAL")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(pins
+				(pin
+					(num "1_FUNC")
+					(name "DRIVE_TBD")
+					(type "passive")
+				)
+				(pin
+					(num "2_FUNC")
+					(name "RETURN_TBD")
+					(type "passive")
+				)
+			)
+		)
+	)
+	(libraries
+		(library
+			(logical "EnergyOS")
+			(uri "${KIPRJMOD}/EnergyOS.kicad_sym")
+		)
+	)
+	(nets
+		(net
+			(code "1")
+			(name "/5V_ISOLATED")
+			(class "Default")
+			(node
+				(ref "K1")
+				(pin "VCC_FUNC")
+				(pinfunction "VCC_VCC_FUNC")
+				(pintype "power_in")
+			)
+			(node
+				(ref "M1")
+				(pin "5V_FUNC")
+				(pinfunction "5V_5V_FUNC")
+				(pintype "power_in")
+			)
+			(node
+				(ref "PS1")
+				(pin "VO_FUNC")
+				(pinfunction "+5V_VO_FUNC")
+				(pintype "power_out")
+			)
+			(node
+				(ref "U1")
+				(pin "VIN_LOG")
+				(pinfunction "VIN_5V_VIN_LOG")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "2")
+			(name "/AC_L_PROTECTED")
+			(class "Default")
+			(node
+				(ref "K1")
+				(pin "COM_FUNC")
+				(pinfunction "COM_COM_FUNC")
+				(pintype "passive")
+			)
+			(node
+				(ref "PS1")
+				(pin "L_FUNC")
+				(pinfunction "AC_L_L_FUNC")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "3")
+			(name "/AC_L_SENSE_TBD")
+			(class "Default")
+			(node
+				(ref "M1")
+				(pin "L_FUNC")
+				(pinfunction "AC_L_SENSE_L_FUNC")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "4")
+			(name "/AC_L_SWITCHED")
+			(class "Default")
+			(node
+				(ref "K1")
+				(pin "NO_FUNC")
+				(pinfunction "NO_NO_FUNC")
+				(pintype "passive")
+			)
+			(node
+				(ref "X1")
+				(pin "L_FUNC")
+				(pinfunction "LOAD_L_L_FUNC")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "5")
+			(name "/AC_N_PROTECTED")
+			(class "Default")
+			(node
+				(ref "PS1")
+				(pin "N_FUNC")
+				(pinfunction "AC_N_N_FUNC")
+				(pintype "power_in")
+			)
+			(node
+				(ref "X1")
+				(pin "N_FUNC")
+				(pinfunction "LOAD_N_N_FUNC")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "6")
+			(name "/AC_N_SENSE_TBD")
+			(class "Default")
+			(node
+				(ref "M1")
+				(pin "N_FUNC")
+				(pinfunction "AC_N_SENSE_N_FUNC")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "7")
+			(name "/BUTTON_OFF")
+			(class "Default")
+			(node
+				(ref "S2")
+				(pin "1")
+				(pinfunction "GPIO_SIDE_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "GPIO33")
+				(pinfunction "GPIO33_OFF_GPIO33")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "8")
+			(name "/BUTTON_ON")
+			(class "Default")
+			(node
+				(ref "S1")
+				(pin "1")
+				(pinfunction "GPIO_SIDE_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "GPIO32")
+				(pinfunction "GPIO32_ON_GPIO32")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "9")
+			(name "/BUZZER_CTL_TBD")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "GPIO25")
+				(pinfunction "GPIO25_BUZZER_GPIO25")
+				(pintype "output")
+			)
+		)
+		(net
+			(code "10")
+			(name "/CT_A")
+			(class "Default")
+			(node
+				(ref "M1")
+				(pin "CT_A_FUNC")
+				(pinfunction "CT_A_CT_A_FUNC")
+				(pintype "passive")
+			)
+			(node
+				(ref "T1")
+				(pin "A_FUNC")
+				(pinfunction "CT_A_A_FUNC")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "11")
+			(name "/CT_B")
+			(class "Default")
+			(node
+				(ref "M1")
+				(pin "CT_B_FUNC")
+				(pinfunction "CT_B_CT_B_FUNC")
+				(pintype "passive")
+			)
+			(node
+				(ref "T1")
+				(pin "B_FUNC")
+				(pinfunction "CT_B_B_FUNC")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "12")
+			(name "/ESP17_TO_PZEM_RX")
+			(class "Default")
+			(node
+				(ref "M1")
+				(pin "RX_FUNC")
+				(pinfunction "RX_TTL_RX_FUNC")
+				(pintype "input")
+			)
+			(node
+				(ref "U1")
+				(pin "GPIO17")
+				(pinfunction "GPIO17_TX_GPIO17")
+				(pintype "output")
+			)
+		)
+		(net
+			(code "13")
+			(name "/GND_DC")
+			(class "Default")
+			(node
+				(ref "D1")
+				(pin "1")
+				(pinfunction "CATHODE_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "DS1")
+				(pin "GND_FUNC")
+				(pinfunction "GND_GND_FUNC")
+				(pintype "power_in")
+			)
+			(node
+				(ref "K1")
+				(pin "GND_FUNC")
+				(pinfunction "GND_GND_FUNC")
+				(pintype "power_in")
+			)
+			(node
+				(ref "M1")
+				(pin "GND_FUNC")
+				(pinfunction "GND_GND_FUNC")
+				(pintype "power_in")
+			)
+			(node
+				(ref "PS1")
+				(pin "GND_FUNC")
+				(pinfunction "0V_GND_FUNC")
+				(pintype "power_out")
+			)
+			(node
+				(ref "S1")
+				(pin "2")
+				(pinfunction "GND_SIDE_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "S2")
+				(pin "2")
+				(pinfunction "GND_SIDE_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "GND_LOG")
+				(pinfunction "GND_GND_LOG")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "14")
+			(name "/LED_ANODE")
+			(class "Default")
+			(node
+				(ref "D1")
+				(pin "2")
+				(pinfunction "ANODE_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R1")
+				(pin "2")
+				(pinfunction "ANODE_SIDE_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "15")
+			(name "/LED_CTL")
+			(class "Default")
+			(node
+				(ref "R1")
+				(pin "1")
+				(pinfunction "GPIO_SIDE_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "GPIO2")
+				(pinfunction "GPIO2_LED_GPIO2")
+				(pintype "output")
+			)
+		)
+		(net
+			(code "16")
+			(name "/PZEM_TX_TO_ESP16")
+			(class "Default")
+			(node
+				(ref "M1")
+				(pin "TX_FUNC")
+				(pinfunction "TX_TTL_TX_FUNC")
+				(pintype "output")
+			)
+			(node
+				(ref "U1")
+				(pin "GPIO16")
+				(pinfunction "GPIO16_RX_GPIO16")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "17")
+			(name "/RELAY_CTL_ACTIVE_LOW")
+			(class "Default")
+			(node
+				(ref "K1")
+				(pin "IN_FUNC")
+				(pinfunction "IN1_IN_FUNC")
+				(pintype "input")
+			)
+			(node
+				(ref "U1")
+				(pin "GPIO26")
+				(pinfunction "GPIO26_RELAY_GPIO26")
+				(pintype "output")
+			)
+		)
+		(net
+			(code "18")
+			(name "/TFT_CS")
+			(class "Default")
+			(node
+				(ref "DS1")
+				(pin "CS_FUNC")
+				(pinfunction "CS_CS_FUNC")
+				(pintype "input")
+			)
+			(node
+				(ref "U1")
+				(pin "GPIO5")
+				(pinfunction "GPIO5_CS_GPIO5")
+				(pintype "output")
+			)
+		)
+		(net
+			(code "19")
+			(name "/TFT_DC")
+			(class "Default")
+			(node
+				(ref "DS1")
+				(pin "DC_FUNC")
+				(pinfunction "DC_DC_FUNC")
+				(pintype "input")
+			)
+			(node
+				(ref "U1")
+				(pin "GPIO21")
+				(pinfunction "GPIO21_DC_GPIO21")
+				(pintype "output")
+			)
+		)
+		(net
+			(code "20")
+			(name "/TFT_MOSI")
+			(class "Default")
+			(node
+				(ref "DS1")
+				(pin "MOSI_FUNC")
+				(pinfunction "SDA_MOSI_FUNC")
+				(pintype "input")
+			)
+			(node
+				(ref "U1")
+				(pin "GPIO23")
+				(pinfunction "GPIO23_MOSI_GPIO23")
+				(pintype "output")
+			)
+		)
+		(net
+			(code "21")
+			(name "/TFT_RST")
+			(class "Default")
+			(node
+				(ref "DS1")
+				(pin "RST_FUNC")
+				(pinfunction "RST_RST_FUNC")
+				(pintype "input")
+			)
+			(node
+				(ref "U1")
+				(pin "GPIO22")
+				(pinfunction "GPIO22_RST_GPIO22")
+				(pintype "output")
+			)
+		)
+		(net
+			(code "22")
+			(name "/TFT_SCK")
+			(class "Default")
+			(node
+				(ref "DS1")
+				(pin "SCK_FUNC")
+				(pinfunction "SCL_SCK_FUNC")
+				(pintype "input")
+			)
+			(node
+				(ref "U1")
+				(pin "GPIO18")
+				(pinfunction "GPIO18_SCK_GPIO18")
+				(pintype "output")
+			)
+		)
+		(net
+			(code "23")
+			(name "unconnected-(BZ1-DRIVE_TBD-Pad1_FUNC)")
+			(class "Default")
+			(node
+				(ref "BZ1")
+				(pin "1_FUNC")
+				(pinfunction "DRIVE_TBD_1_FUNC")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "24")
+			(name "unconnected-(BZ1-RETURN_TBD-Pad2_FUNC)")
+			(class "Default")
+			(node
+				(ref "BZ1")
+				(pin "2_FUNC")
+				(pinfunction "RETURN_TBD_2_FUNC")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "25")
+			(name "unconnected-(DS1-BLK_TBD-PadBLK_FUNC)")
+			(class "Default")
+			(node
+				(ref "DS1")
+				(pin "BLK_FUNC")
+				(pinfunction "BLK_TBD_BLK_FUNC")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "26")
+			(name "unconnected-(DS1-VDD_TBD-PadVDD_FUNC)")
+			(class "Default")
+			(node
+				(ref "DS1")
+				(pin "VDD_FUNC")
+				(pinfunction "VDD_TBD_VDD_FUNC")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "27")
+			(name "unconnected-(K1-NC_UNUSED-PadNC_FUNC)")
+			(class "Default")
+			(node
+				(ref "K1")
+				(pin "NC_FUNC")
+				(pinfunction "NC_UNUSED_NC_FUNC")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "28")
+			(name "unconnected-(X1-PE_TBD-PadPE_FUNC)")
+			(class "Default")
+			(node
+				(ref "X1")
+				(pin "PE_FUNC")
+				(pinfunction "PE_TBD_PE_FUNC")
+				(pintype "passive")
+			)
+		)
+	)
+)
