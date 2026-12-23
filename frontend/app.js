@@ -1080,9 +1080,15 @@ function speakVoiceReply(sid, prompt, reply, action, draft = null, ttsText = '',
 // Only a new, final microphone result can use the direct lamp shortcut.
 let lastLampVoiceSession = null;
 function lampIntent(text) {
-  const match = /^(bật|tắt) (?:bóng )?đèn(?: hiện tại)?[.!]?$/u.exec(
-    text.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' '));
-  return match ? match[1] === 'bật' : null;
+  // Match a complete imperative, never a substring of a question or schedule.
+  const phrase = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd').replace(/[,!\.]+/g, ' ').trim().replace(/\s+/g, ' ')
+    .replace(/^(?:(?:hey |chao )?(?:energy ?os|tro ly|ban) oi |hey energy ?os )/, '')
+    .replace(/^(?:(?:ban |hay |vui long |lam on |giup (?:toi|minh|em) ))+/, '')
+    .replace(/(?: (?:di|nhe|nha|a|ngay|luon|ho toi|ho minh|cho toi|cho minh|cho em|giup toi|giup minh|giup em|gium toi|gium minh|dum toi|dum minh|giup|gium|dum))+$/, '')
+    .replace(/ (?:cho|giup|ho|gium|dum) (?:toi|minh|em) /, ' ');
+  const match = /^(bat|mo|tat|ngat|on|off) (?:(?:cai|chiec) )?(?:(?:bong |cai )?den(?: led)?|ro le|ro-le|role|relay|re lay|ri lay|cong tac|o cam|tai|dien)(?: hien tai)?(?: len| xuong| ra| lai| di)?$/.exec(phrase);
+  return match ? ['bat','mo','on'].includes(match[1]) : null;
 }
 
 async function submitVoiceTranscript(sid, transcript, confirm = false, showUser = true, finalMic = false) {
@@ -1155,10 +1161,12 @@ async function submitVoiceTranscript(sid, transcript, confirm = false, showUser 
     if (sid !== voiceSession.id || sessionSnapshot !== state.chatSessionId) return;
 
     if (data.session_id) state.chatSessionId = data.session_id;
-    const reply = data.reply || 'Chưa có câu trả lời.';
-    const ttsText = data.tts_text || '';
-    const action = data.requires_confirmation ? data.action : null;
-    const draft = data.requires_confirmation ? data.draft : null;
+    const repeatRelay = !confirm && data.requires_confirmation &&
+      (data.draft?.kind === 'relay' || (!data.draft && data.action?.type === 'relay'));
+    const reply = repeatRelay ? 'Bạn nói lại “bật đèn” hoặc “tắt đèn” nhé. Mình chưa gửi lệnh.' : data.reply || 'Chưa có câu trả lời.';
+    const ttsText = repeatRelay ? reply : data.tts_text || '';
+    const action = !repeatRelay && data.requires_confirmation ? data.action : null;
+    const draft = !repeatRelay && data.requires_confirmation ? data.draft : null;
     voiceSession.lastReply = reply;
     voiceSession.lastTtsText = ttsText;
     voiceSession.lastAction = action;
