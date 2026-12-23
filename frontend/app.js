@@ -1077,10 +1077,23 @@ function speakVoiceReply(sid, prompt, reply, action, draft = null, ttsText = '',
   });
 }
 
-async function submitVoiceTranscript(sid, transcript, confirm = false, showUser = true) {
+// Only a new, final microphone result can use the direct lamp shortcut.
+let lastLampVoiceSession = null;
+function lampIntent(text) {
+  const match = /^(bật|tắt) (?:bóng )?đèn(?: hiện tại)?[.!]?$/u.exec(
+    text.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' '));
+  return match ? match[1] === 'bật' : null;
+}
+
+async function submitVoiceTranscript(sid, transcript, confirm = false, showUser = true, finalMic = false) {
   const value = String(transcript || '').trim();
   if (!value || sid !== voiceSession.id) return;
 
+  const intent = finalMic && !confirm ? lampIntent(value) : null;
+  if (intent !== null) {
+    if (!voiceSession.viewActive || voiceSession.manualCancel || lastLampVoiceSession === sid) return;
+    lastLampVoiceSession = sid;
+  }
   const sessionSnapshot = state.chatSessionId;
   voiceSession.submitted = true;
   voiceSession.lastTranscript = value;
@@ -1102,6 +1115,29 @@ async function submitVoiceTranscript(sid, transcript, confirm = false, showUser 
   voiceSession.chatAbort = controller;
 
   try {
+    if (intent !== null) {
+      const meter = state.summary?.devices?.find(d => d.device_id === defaultLamp);
+      let reply;
+      if (currentDevice() !== defaultLamp || controlDevice() !== defaultLamp ||
+          meter?.profile?.device_type !== 'light' || state.summary?.fan?.active) {
+        reply = 'Hãy chọn Đèn hiện tại trước khi nói lệnh.';
+      } else if (!controlKey) {
+        reply = 'Bạn hãy mở khóa điều khiển rồi nói lại lệnh.';
+        openControlDialog();
+      } else if (state.pendingCommand) {
+        reply = 'Đang chờ phản hồi của lệnh trước.';
+      } else {
+        const sent = await sendCommand(intent);
+        reply = sent ? 'Đã gửi lệnh ' + (intent ? 'bật' : 'tắt') + ' đèn. Đang chờ ổ cắm phản hồi.' : 'Chưa xác nhận được lệnh. Bạn kiểm tra trạng thái ổ cắm nhé.';
+      }
+      if (sid !== voiceSession.id || sessionSnapshot !== state.chatSessionId) return;
+      voiceSession.lastReply = reply;
+      addChatMessage('assistant', reply, null, value, null);
+      if (!voiceSession.viewActive) return;
+      if (state.voiceOutput) speakVoiceReply(sid, value, reply, null, null, reply);
+      else renderVoiceView('done', {prompt:value, reply});
+      return;
+    }
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1331,7 +1367,7 @@ async function startLocalVoice() {
         clearVoiceTimers();
         releaseLocalVoice();
         if (data.transcript) {
-          submitVoiceTranscript(sid, data.transcript);
+          submitVoiceTranscript(sid, data.transcript, false, true, true);
         } else {
           renderVoiceView('error', {
             status: mapSpeechErrorMessage('no-speech'),
@@ -1501,7 +1537,7 @@ function startVoiceListening() {
       clearVoiceTimers();
       voiceSession.recognitionActive = false;
       try { recognition.stop(); } catch (_) { /* ignore */ }
-      submitVoiceTranscript(sid, voiceSession.finalTranscript);
+      submitVoiceTranscript(sid, voiceSession.finalTranscript, false, true, true);
       return;
     }
     if (preview && voiceSession.state === 'listening') {
@@ -1538,7 +1574,7 @@ function startVoiceListening() {
       return;
     }
     if (voiceSession.finalTranscript) {
-      submitVoiceTranscript(sid, voiceSession.finalTranscript);
+      submitVoiceTranscript(sid, voiceSession.finalTranscript, false, true, true);
       return;
     }
     voiceSession.errorContext = 'mic';
@@ -3675,6 +3711,7 @@ async function sendCommand(on) {
     setCommandFeedback('waiting', `Đang chờ ESP32 · Đã gửi lệnh ${on ? 'ON' : 'OFF'} (ID ${commandId.slice(0, 8)}…)`);
     toast(`Đã gửi lệnh ${on ? 'ON' : 'OFF'} · đang chờ ACK từ ESP32`);
     state.pendingCommand.pollTimer = setTimeout(() => pollCommandAck(commandId), 450);
+    return Boolean(commandId);
   } catch (error) {
     finishPendingCommand('rejected', `Không thể thực thi: ${error.message}`);
     toast(error.message);
