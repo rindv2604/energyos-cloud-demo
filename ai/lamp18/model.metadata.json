@@ -1,0 +1,33 @@
+{
+  "model_name": "One-Class SVM",
+  "model_version": "lamp18-ocsvm-v2",
+  "created_at": "2026-12-23T15:46:51.357376+00:00",
+  "features": [
+    "power_w",
+    "current_a",
+    "pf",
+    "power_delta_w"
+  ],
+  "train_samples": 58,
+  "holdout_samples": 27,
+  "score_threshold": -0.5,
+  "results": {
+    "stable": {
+      "samples": 27,
+      "below_threshold": 0
+    },
+    "all_lamp": {
+      "samples": 32,
+      "below_threshold": 4
+    },
+    "other_low": {
+      "samples": 108,
+      "below_threshold": 108
+    },
+    "other_five": {
+      "samples": 50,
+      "below_threshold": 50
+    }
+  },
+  "dataset_source": "PZEM 18 W / EnergyOS AI v2"
+}

@@ -1714,7 +1714,11 @@ function renderAI() {
   const row = currentRows().filter(r => r.device_id === id && !r.is_backfill).at(-1);
   const stale = !row || Date.now() - Date.parse(row.received_at) > 30000;
   const score = ready && !stale && row.relay_on && row.ai_score != null ? Number(row.ai_score) : null;
-  const anomaly = score != null && score < Number(production?.score_threshold ?? 0);
+  const below = score != null && score < Number(production?.score_threshold ?? 0);
+  const lamp = production?.profile_id === 'light';
+  const recent = currentRows().filter(r => r.device_id === id && !r.is_backfill).slice(-3);
+  const anomaly = below && (!lamp || (recent.length === 3 && recent.every(r =>
+    r.boot_session === row.boot_session && r.relay_on && r.ai_score != null && Number(r.ai_score) < production.score_threshold)));
   const aiAlerts = state.alerts.filter(a => a.alert_type === 'ai_anomaly' && a.device_id === id);
   $('scoreRing').style.setProperty('--score', score == null ? '0%' : Math.max(0, Math.min(100, 50 + (production.score_threshold - score) * 100)) + '%');
   $('scoreRing').classList.toggle('anomaly', anomaly);
@@ -1723,9 +1727,9 @@ function renderAI() {
   setText('aiSampleTime', score == null ? '—' : timeFmt(row.measured_at || row.received_at));
   const pill = $('aiStatus');
   pill.className = 'status-pill ' + (score == null ? 'loading' : anomaly ? 'danger' : 'ready');
-  pill.textContent = !ready ? 'Thiếu mô hình' : stale ? 'Chờ dữ liệu' : !row.relay_on ? 'Tải đang tắt' : score == null ? 'Chờ mẫu' : anomaly ? 'Bất thường' : 'Bình thường';
+  pill.textContent = !ready ? 'Thiếu mô hình' : stale ? 'Chờ dữ liệu' : !row.relay_on ? 'Tải đang tắt' : score == null ? 'Chờ mẫu' : anomaly ? 'Bất thường' : below ? 'Đang kiểm tra' : 'Bình thường';
   setText('aiHeadline', (production?.display_name || 'Thiết bị') + ' · ' + pill.textContent);
-  setText('aiDescription', !ready ? 'Chưa có mô hình riêng cho thiết bị này.' : score == null ? 'AI sẽ phân tích khi tải bật và có số đo mới từ PZEM.' : 'Điểm dưới ' + fmt(production.score_threshold, 2) + ' được xem là bất thường. Điểm hiện tại là ' + fmt(score, 2) + '.');
+  setText('aiDescription', !ready ? 'Chưa có mô hình riêng cho thiết bị này.' : score == null ? 'AI sẽ phân tích khi tải bật và có số đo mới từ PZEM.' : 'Điểm dưới ' + fmt(production.score_threshold, 2) + (lamp ? ' trong 3 mẫu liên tiếp mới cảnh báo. Điểm hiện tại là ' : ' được xem là bất thường. Điểm hiện tại là ') + fmt(score, 2) + '.');
   const experiment = state.aiInfo?.experiment || state.summary?.ai?.experiment;
   setText('aiModelVersion', production?.model_version || '—');
   setText('aiDatasetName', production?.dataset || '—');

@@ -97,7 +97,7 @@ class BackendIngestor:
         inserted = self.db.insert_measurement(data, score)
         if self.ack_publisher:
             self.ack_publisher(topic(data["device_id"], MEASUREMENT_ACK), json.dumps({"sample_id": data["sample_id"], "saved": True, "duplicate": not inserted}))
-        # The 5 W pilot is uncalibrated for the current lamp. Keep AI
+        # Keep lamp AI
         # advisory on the dashboard only. Never suppress hardware alerts.
         lamp = data["device_id"] == "esp32-meter-02"
         if lamp and inserted:
@@ -115,7 +115,7 @@ class BackendIngestor:
             alert = {
                 "alert_id": f"ai-{data['sample_id']}", "device_id": data["device_id"],
                 "alert_type": "ai_anomaly", "severity": "warning",
-                "message": ("AI: 3 mẫu lệch mô hình đèn 5 W. Cần kiểm tra hiệu chuẩn."
+                "message": ("AI: 3 mẫu liên tiếp lệch mô hình đèn 18 W. Kiểm tra tải."
                             if lamp else "AI phát hiện mẫu công suất bất thường"),
                 "created_at": now_iso(), "measured_at": data.get("measured_at"),
                 "historical": bool(data.get("is_backfill", False)),

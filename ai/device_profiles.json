@@ -43,12 +43,12 @@
       "display_name": "Đèn",
       "device_type": "light",
       "dataset_key": "pzem",
-      "dataset": "PZEM · 34 mẫu huấn luyện, 10 mẫu kiểm tra",
-      "model_path": "ai/legacy_models/device_profiles/light.joblib",
-      "model_version": "One-Class SVM · thử nghiệm",
+      "dataset": "PZEM 18 W · 58 mẫu học tháng 11, 27 mẫu ổn định kiểm tra tháng 12",
+      "model_path": "ai/lamp18/model.joblib",
+      "model_version": "One-Class SVM · đèn 18 W v2",
       "ai_enabled": true,
       "calibration_required": false,
-      "warning": "Chỉ dùng thử cho bóng khoảng 5 W. Thay bóng cần hiệu chỉnh lại."
+      "warning": "Hồ sơ đèn 18 W. Cảnh báo khi 3 mẫu liên tiếp lệch mô hình. Đổi tải cần hiệu chỉnh lại."
     },
     "senko_l1638": {
       "display_name": "Quạt Senko L1638",
