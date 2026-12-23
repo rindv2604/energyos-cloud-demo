@@ -334,6 +334,8 @@ def test_schedule_draft_edit_cancel_save_and_relay_ack_with_simulated_broker(tmp
     monkeypatch.setattr(app_main, "settings", type("S", (), {"chatbot_enabled": True, "web_control_enabled": True})())
 
     client = TestClient(app_main.app)
+    monkeypatch.setitem(app_main._control_sessions, "Bearer unit-test", float("inf"))
+    client.headers["Authorization"] = "Bearer unit-test"
 
     # A. Ambiguous time "lúc 7 giờ" asks clarification first, no draft yet
     r_ambig = client.post("/api/chat", json={"message": "Bật quạt lúc 7 giờ", "session_id": "s-sched"}).json()
@@ -467,6 +469,8 @@ def test_auto_off_schedule_cancel_race_in_flight_and_remove_record(tmp_path, mon
     monkeypatch.setattr(app_main, "db", test_db)
     monkeypatch.setattr(app_main, "settings", type("S", (), {"web_control_enabled": True})())
     client = TestClient(app_main.app)
+    monkeypatch.setitem(app_main._control_sessions, "Bearer unit-test", float("inf"))
+    client.headers["Authorization"] = "Bearer unit-test"
 
     now = datetime.now(timezone.utc)
     # 1. Create pending schedule, cancel it, then run scheduler after due -> MUST NOT publish MQTT!

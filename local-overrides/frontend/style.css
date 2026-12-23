@@ -5712,3 +5712,15 @@ footer a {
 #powerLimit[hidden] { display: none; }
 .chart-panel .legend { flex-wrap: wrap; }
 #chartDataLabel { overflow-wrap: anywhere; }
+
+.limits-panel {min-width:0;align-self:start}
+.limits-panel p {color:inherit;opacity:.8;font-size:.88rem;line-height:1.55;margin:9px 0;overflow-wrap:anywhere}
+.limits-panel .watt-row,.limit-actions {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:16px}
+#limitNumber {width:92px;font:inherit;font-weight:700;color:inherit;border:1px solid #ac91ff88;background:#9075ed18;border-radius:12px;text-align:center;padding:9px 4px}
+#limitRange {width:100%;height:36px;padding:0;accent-color:#ac91ff;cursor:pointer;touch-action:pan-y}
+#limitStatus {opacity:1;font-weight:600}
+.limit-actions button {flex:auto;min-height:42px;white-space:normal}
+#saveLimit:enabled {background:#bfabff;color:#1a103c}
+.limits-panel :disabled {opacity:.52;cursor:default}
+.load-info {border-top:1px solid #9986db44;margin-top:18px;padding-top:16px}
+.load-info strong {display:block;margin-top:7px;font-size:1.1rem}

@@ -67,7 +67,7 @@ class CaptureDetector:
         return None, False
 
 
-def test_backend_derives_power_delta_for_ai_when_mqtt_sample_omits_it(tmp_path, start_time):
+def test_backend_never_scores_measurements(tmp_path, start_time):
     db = Database(str(tmp_path / 'delta.db'))
     detector = CaptureDetector()
     ing = BackendIngestor(db, detector)
@@ -82,10 +82,11 @@ def test_backend_derives_power_delta_for_ai_when_mqtt_sample_omits_it(tmp_path, 
                   received_at=iso(start_time + timedelta(seconds=5)), power_w=720)
     ing.measurement(first)
     ing.measurement(second)
-    assert detector.sample['power_delta_w'] == 475.0
+    assert detector.sample is None
+    assert db.one('SELECT count(*) n FROM measurements WHERE ai_score IS NULL')['n'] == 2
 
 
-def test_ai_alert_does_not_control_relay_and_historical_is_marked(tmp_path,start_time):
+def test_live_and_historical_samples_do_not_generate_ai_alerts(tmp_path,start_time):
     from backend.app.db import Database
     from backend.app.mqtt import BackendIngestor
     from backend.simulator.bus import InMemoryBroker
@@ -94,11 +95,6 @@ def test_ai_alert_does_not_control_relay_and_historical_is_marked(tmp_path,start
     broker.subscribe('energy/+/alert',ing.handle)
     meter=SimulatedMeter(broker); meter.sample(start_time,current_a=1,power_w=220)
     assert meter.relay_on is True
-    assert db.one('SELECT alert_type,historical FROM alerts')['alert_type']=='ai_anomaly'
-    ai_alerts=[payload for mqtt_topic,payload in broker.published if mqtt_topic.endswith('/alert')]
-    assert len(ai_alerts)==1 and json.loads(ai_alerts[0])['alert_type']=='ai_anomaly'
     meter.disconnect(); meter.sample(start_time+timedelta(seconds=5),current_a=1,power_w=220); meter.reconnect()
-    historical=db.rows('SELECT historical FROM alerts ORDER BY id')
-    assert historical[-1]['historical']==1
-    assert len([payload for mqtt_topic,payload in broker.published if mqtt_topic.endswith('/alert')])==2
-
+    assert not db.rows('SELECT * FROM alerts')
+    assert not any(t.endswith('/alert') for t,_ in broker.published)

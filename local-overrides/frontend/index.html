@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=schedule-5">
+  <link rel="stylesheet" href="/static/style.css?v=limits-1">
 </head>
 <body>
   <div class="app-shell">
@@ -19,7 +19,7 @@
         <span id="navSelection" class="nav-selection" aria-hidden="true"></span>
         <a class="nav-item active" href="#overview" aria-label="Tổng quan" aria-current="page" title="Tổng quan"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 9-9 11-9-11z"/><path d="M8 11h8M12 7v8"/></svg></span><span class="nav-label">Tổng quan</span><span class="nav-short" aria-hidden="true">Tổng quan</span></a>
         <a class="nav-item" href="#analytics" aria-label="Phân tích dữ liệu" title="Phân tích dữ liệu"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 9 11l4 3 8-8M3 21h18"/></svg></span><span class="nav-label">Phân tích dữ liệu</span><span class="nav-short" aria-hidden="true">Phân tích</span></a>
-        <a class="nav-item" href="#ai" aria-label="AI bất thường" title="AI bất thường"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg></span><span class="nav-label">AI bất thường</span><span class="nav-short" aria-hidden="true">AI</span></a>
+        <a class="nav-item" href="#ai" aria-label="Ngưỡng & AI" title="Ngưỡng & AI"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg></span><span class="nav-label">Ngưỡng & AI</span><span class="nav-short" aria-hidden="true">AI</span></a>
         <a class="nav-item" href="#manual-control" aria-label="Điều khiển tải" title="Điều khiển tải"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10M6 5.5a9 9 0 1 0 12 0"/></svg></span><span class="nav-label">Điều khiển tải</span><span class="nav-short" aria-hidden="true">ĐK tải</span></a>
         <a class="nav-item" href="#control" aria-label="Điều khiển ổ cắm" title="Điều khiển ổ cắm"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="M9 9v4m6-4v4m-6 3h6"/></svg></span><span class="nav-label">Điều khiển ổ cắm</span><span class="nav-short" aria-hidden="true">Ổ cắm</span></a>
         <a class="nav-item" href="#alerts" aria-label="Lịch sử cảnh báo" title="Lịch sử cảnh báo"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M12 20h.01"/></svg></span><span class="nav-label">Lịch sử cảnh báo</span><span class="nav-short" aria-hidden="true">Cảnh báo</span><b id="alertCount" class="nav-count" hidden>0</b></a>
@@ -38,7 +38,7 @@
       </header>
 
       <section id="overview" class="welcome-row">
-        <div><div class="eyebrow">SMART ENERGY MONITORING</div><h1>Chào mừng đến với <span>EnergyOS.</span></h1><p>Theo dõi tải điện theo thời gian thực và phát hiện bất thường bằng AI.</p></div>
+        <div><div class="eyebrow">SMART ENERGY MONITORING</div><h1>Chào mừng đến với <span>EnergyOS.</span></h1><p>Theo dõi tải điện theo thời gian thực và đặt ngưỡng tự ngắt.</p></div>
         <div class="device-picker"><label id="deviceSelectLabel" for="deviceSelect">Thiết bị đang xem</label><div id="deviceSelectWrap" class="select-wrap"><select id="deviceSelect" aria-labelledby="deviceSelectLabel"><option value="">Tất cả thiết bị</option></select></div></div>
       </section>
 
@@ -52,7 +52,7 @@
       </section>
 
       <section id="analytics" class="section-grid analytics-grid">
-        <article class="panel chart-panel"><div class="panel-heading"><div><span class="section-kicker">HISTORICAL DATA</span><h2>Biểu đồ công suất</h2></div><div class="panel-actions"><span id="chartRange" class="range-label">120 mẫu gần nhất</span><a id="csvLink" class="outline-btn" href="/api/measurements.csv">↓ CSV</a></div></div><div class="legend"><span><i class="legend-dot power"></i>Công suất (W)</span><span id="powerLimit" hidden><i class="legend-dot limit"></i>Ngưỡng 2500 W</span><button id="powerWindow" type="button" class="outline-btn">Xem toàn bộ</button><span id="chartDataLabel" class="muted">Chưa có dữ liệu</span></div><div class="chart-wrap"><canvas id="chart" width="900" height="300"></canvas><div id="chartTooltip" class="chart-tooltip" hidden></div><div id="chartEmpty" class="empty-state">Chưa có dữ liệu đo để hiển thị</div></div></article>
+        <article class="panel chart-panel"><div class="panel-heading"><div><span class="section-kicker">HISTORICAL DATA</span><h2>Biểu đồ công suất</h2></div><div class="panel-actions"><span id="chartRange" class="range-label">120 mẫu gần nhất</span><a id="csvLink" class="outline-btn" href="/api/measurements.csv">↓ CSV</a></div></div><div class="legend"><span><i class="legend-dot power"></i>Công suất (W)</span><span id="powerLimit" hidden><i class="legend-dot limit"></i>Ngưỡng đã lưu</span><button id="powerWindow" type="button" class="outline-btn">Xem toàn bộ</button><span id="chartDataLabel" class="muted">Chưa có dữ liệu</span></div><div class="chart-wrap"><canvas id="chart" width="900" height="300"></canvas><div id="chartTooltip" class="chart-tooltip" hidden></div><div id="chartEmpty" class="empty-state">Chưa có dữ liệu đo để hiển thị</div></div></article>
         <article class="panel daily-panel"><div class="panel-heading"><div><span class="section-kicker">ENERGY ANALYTICS</span><h2>Tiêu thụ theo ngày</h2></div><span class="mini-badge">kWh</span></div><div class="daily-chart-wrap"><canvas id="dailyChart" width="390" height="220"></canvas><div id="dailyTooltip" class="chart-tooltip" hidden></div></div><div id="dailySummary" class="daily-summary"><strong>—</strong><span>Tổng 7 ngày gần nhất</span></div></article>
       </section>
 
@@ -62,7 +62,20 @@
       </section>
 
       <section class="section-grid insights-grid">
-        <article id="ai" class="panel ai-panel"><div class="panel-heading"><div><span class="section-kicker">MACHINE LEARNING</span><h2>AI Anomaly Detection</h2></div><span id="aiStatus" class="status-pill loading">Đang tải</span></div><div class="ai-body"><div id="scoreRing" class="score-ring"><div><strong id="aiScore">—</strong><span>điểm AI</span></div></div><div class="ai-copy"><div id="aiHeadline" class="ai-headline">Đang phân tích…</div><p id="aiDescription">Isolation Forest đang chờ mẫu đo phù hợp.</p><div class="ai-stats"><div><span>Số cảnh báo</span><b id="aiAlertCount">0</b></div><div><span>Mẫu gần nhất</span><b id="aiSampleTime">—</b></div></div></div></div><div class="ai-model-meta"><div><span>Model theo thiết bị</span><b id="aiModelVersion">—</b></div><div><span>Dataset profile</span><b id="aiDatasetName">—</b></div><div><span>Huấn luyện</span><b id="aiTrainedAt">—</b></div><p id="aiDatasetNote">Đang tải thông tin model…</p></div><div class="ai-note"><span>✦</span><span>AI chỉ cảnh báo, không tự điều khiển relay.</span></div></article>
+        <article id="ai" class="panel limits-panel">
+          <div class="section-kicker">BẢO VỆ TẢI · ESP32</div>
+          <h2>Ngưỡng tự ngắt</h2>
+          <div class="watt-row"><label for="limitNumber">Công suất tối đa</label><span><input type="number" id="limitNumber" min="1" step="1" inputmode="numeric" disabled> W</span></div>
+          <input aria-label="Ngưỡng công suất (W)" id="limitRange" type="range" min="1" step="1" disabled>
+          <p id="limitStatus" role="status">Đang chờ ESP32…</p>
+          <p>Vượt ngưỡng 10 lần liên tiếp, mỗi lần cách 5 giây, ổ sẽ ngắt và khóa relay. Trở về ngưỡng hoặc thấp hơn sẽ đếm lại.</p>
+          <p id="hardLimits"></p>
+          <div class="limit-actions"><button type="button" class="outline-btn" id="saveLimit" disabled>Lưu ngưỡng</button><button type="button" class="outline-btn" id="allowAlerts">Bật thông báo</button></div>
+          <p id="notifyHelp">Nhận thông báo tự ngắt khi trang đang mở và có kết nối.</p>
+          <div class="load-info"><div class="section-kicker">AI · NHẬN DIỆN TẢI</div><strong id="loadGuess">Đang chờ số đo</strong>
+          <p>Ước đoán từ 3 mẫu công suất, dòng và hệ số công suất. Hiện có mẫu đèn 18 W và quạt Senko số 1. AI không điều khiển relay.</p></div>
+          <div class="load-info"><div id="futureMonth" class="section-kicker">DỰ BÁO THÁNG TỚI</div><strong id="futureEnergy">—</strong><p id="futureCost"></p></div>
+        </article>
         <article id="manual-control" class="panel control-panel"><div class="panel-heading"><div><span class="section-kicker">SOCKET CONTROL</span><h2>Điều khiển tải</h2></div><span class="lock-badge">⌑ Bảo vệ</span></div><div class="control-device"><div class="device-avatar">02</div><div class="control-device-copy"><b id="controlDeviceName">ESP32 Meter · một bo</b><span id="controlConnection">Offline / chưa xác nhận</span></div></div><div class="manual-relay-row"><span>Trạng thái relay đã xác nhận</span><strong id="manualRelayBadge" class="manual-relay-badge">Chưa xác nhận</strong></div><div class="control-buttons"><button id="onBtn" class="control-btn on" type="button" disabled><span class="relay-button-icon" aria-hidden="true"></span><span class="btn-label">Bật tải</span></button><button id="offBtn" class="control-btn off" type="button" disabled><span class="relay-button-icon" aria-hidden="true"></span><span class="btn-label">Tắt tải</span></button></div><div id="commandFeedback" class="command-feedback" role="status" aria-live="polite" hidden><span class="cmd-spinner" aria-hidden="true"></span><span id="commandFeedbackText"></span></div><div class="schedule-box"><div class="schedule-title"><b>Hẹn giờ tự tắt</b><span>OFF an toàn</span></div><div class="schedule-form"><input id="offAt" type="datetime-local" aria-label="Thời điểm tự tắt"><button id="scheduleBtn" class="schedule-btn" type="button" disabled>Đặt lịch</button></div><div id="scheduleList" class="schedule-list"><span>Chưa có lịch tự tắt.</span></div></div><p id="controlHint" class="control-hint"><span>ⓘ</span> Lệnh Web đi tới relay trên ESP32 Meter và chỉ được coi là hoàn tất sau command_ack đúng ID. Điều khiển Web/hẹn giờ đang tắt mặc định.</p></article>
       </section>
 
@@ -96,7 +109,7 @@
           <p class="scenario-footnote">ON: chạy theo lịch · OFF: tạm dừng kịch bản.</p>
         </article>
       </section>
-      <section id="alerts" class="panel alerts-panel"><div class="panel-heading"><div><span class="section-kicker">EVENT LOG</span><h2>Lịch sử cảnh báo</h2></div><div class="alert-heading-right"><div class="alert-filters"><button class="filter active" data-filter="all">Tất cả</button><button class="filter" data-filter="ai_anomaly">AI</button><button class="filter" data-filter="threshold">Ngưỡng</button><button class="filter" data-filter="auto_trip">Tự ngắt</button></div><div class="alert-actions"><button id="markAllAlertsRead" class="alert-action-btn" type="button">✓ Đã xem hết</button><button id="clearAlertLog" class="alert-action-btn danger" type="button">⌫ Xóa hết log</button></div></div></div><div id="alertsTable" class="alerts-table"><div class="table-empty">Chưa có cảnh báo nào.</div></div><button id="loadMoreAlerts" class="load-more-btn" type="button" hidden>Xem thêm 20 cảnh báo cũ hơn</button></section>
+      <section id="alerts" class="panel alerts-panel"><div class="panel-heading"><div><span class="section-kicker">EVENT LOG</span><h2>Lịch sử cảnh báo</h2></div><div class="alert-heading-right"><div class="alert-filters"><button class="filter active" data-filter="all">Tất cả</button><button class="filter" data-filter="threshold">Ngưỡng</button><button class="filter" data-filter="auto_trip">Tự ngắt</button></div><div class="alert-actions"><button id="markAllAlertsRead" class="alert-action-btn" type="button">✓ Đã xem hết</button><button id="clearAlertLog" class="alert-action-btn danger" type="button">⌫ Xóa hết log</button></div></div></div><div id="alertsTable" class="alerts-table"><div class="table-empty">Chưa có cảnh báo nào.</div></div><button id="loadMoreAlerts" class="load-more-btn" type="button" hidden>Xem thêm 20 cảnh báo cũ hơn</button></section>
       <footer><span>EnergyOS · Hệ thống giám sát điện năng IoT</span><span>Dashboard chỉ hiển thị trạng thái đã xác nhận từ ESP32 Meter · <a href="/health">API health</a></span></footer>
     </main>
   </div>
@@ -309,6 +322,6 @@
     </section>
   </div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=lamp18-v2"></script>
+  <script src="/static/app.js?v=limits-1"></script>
 </body>
 </html>

@@ -1,0 +1,106 @@
+import ast
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+from backend.app.insights import identify, insights, VN
+
+
+def controller(tmp_path):
+    # Run the production functions without importing the board drivers.
+    tree = ast.parse((Path(__file__).parents[2]/"firmware/micropython/main.py").read_text("utf8"))
+    tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in
+                 ("enforce_safety","reset_count","configure_limit","set_relay")]
+    import os
+    clock = SimpleNamespace(ticks_ms=lambda: clock.now, ticks_diff=lambda a,b:a-b, now=0)
+    fw = dict(time=clock, os=os, limit_w=900, HARD_W=2500, HARD_A=10, PERIOD=5000,
+              relay_on=True, relay=Mock(), status_led=Mock(), RELAY_ACTIVE_HIGH=False,
+              limit_file=str(tmp_path/"limit"), auto_trip_latched=False,
+              publish_auto_trip_alert=Mock(), publish_state=Mock(), show_alert=Mock())
+    exec(compile(tree,"controller","exec"),fw)
+    fw["reset_count"]()
+    return fw
+
+
+def test_trip(tmp_path):
+    fw = controller(tmp_path)
+    def sample(w, delta=5000):
+        fw["time"].now += delta
+        fw["enforce_safety"](w,4)
+    for _ in range(9):
+        sample(901)
+    assert fw["relay_on"] and fw["over_count"] == 9
+    sample(900)
+    assert fw["over_count"] == 0
+    sample(901)
+    sample(901,10000)
+    assert fw["over_count"] == 1
+    assert not fw["configure_limit"](3680)
+    assert fw["configure_limit"](800) and fw["over_count"] == 0
+    assert (tmp_path/"limit").read_text()=="800"
+    for _ in range(9):
+        sample(801)
+    assert fw["relay_on"]
+    sample(801)
+    sample(801)
+    assert not fw["relay_on"] and fw["auto_trip_latched"]
+    fw["publish_auto_trip_alert"].assert_called_once()
+
+
+def test_instant(tmp_path):
+    for power,current in [(2501,9),(1000,10.01)]:
+        fw = controller(tmp_path)
+        fw["enforce_safety"](power,current)
+        assert not fw["relay_on"]
+
+
+def test_identify():
+    now = datetime.now(timezone.utc)
+    for power,current,pf,label in [(18,.12,.66,"Đèn"),(41,.185,.96,"Senko"),(88,.5,.7,"Chưa")]:
+        rows = [dict(ts=(now-timedelta(seconds=i*5)).isoformat(), relay_on=True,
+                     boot_session="boot", power_w=power,current_a=current,pf=pf) for i in range(3)]
+        assert label in identify(rows,now)
+
+
+def test_month(system):
+    db,_=system
+    start = datetime.now(VN).replace(hour=0,minute=0,second=0,microsecond=0)-timedelta(days=7)
+    assert insights(db,"lamp",2500)["forecast"]["kwh"] is None
+    with db.connect() as conn:
+        for i in range(7*1440):
+            ts = (start+timedelta(minutes=i)).astimezone(timezone.utc).isoformat()
+            conn.execute("""INSERT INTO measurements(sample_id,device_id,boot_session,sequence_no,
+                received_at,measured_at,voltage_v,current_a,power_w,energy_kwh,pf,relay_on)
+                VALUES (?,'lamp','b',?,?,?,220,1,220,?,1,1)""",(str(i),i,ts,ts,i/1440))
+    f = insights(db,"lamp",2500)["forecast"]
+    assert f["days"] == 7 and 27 < f["kwh"] <= 31
+    assert f["cost"] == round(2500*f["kwh"])
+
+
+def test_command_requires_control_and_respects_firmware_cap(system,monkeypatch):
+    from fastapi.testclient import TestClient
+    from backend.app import main
+    import json
+    db,_ = system
+    device = "esp32-meter-02"
+    db.update_device_state(device, {"limit_w": 400, "hard_w": 1200}, datetime.now(VN).isoformat())
+    monkeypatch.setattr(main,"db",db)
+    monkeypatch.setattr(main,"settings",SimpleNamespace(web_control_enabled=True))
+    client = TestClient(main.app)
+    mqtt = Mock()
+    mqtt.publish.return_value.rc = 0
+    monkeypatch.setattr(main,"bridge",SimpleNamespace(client=mqtt))
+    url = "/api/commands/"+device
+    command = dict(action="SET_LIMIT",limit_w=900)
+    assert client.post(url,json=command).status_code == 401
+    monkeypatch.setitem(main._control_sessions,"Bearer unit-test",float("inf"))
+    client.headers["Authorization"]="Bearer unit-test"
+    for bad in (0,-1,1400,True,2.5):
+        assert client.post(url,json=dict(command,limit_w=bad)).status_code == 422
+    mqtt.publish.assert_not_called()
+    assert client.post(url,json=command).status_code == 200
+    topic,payload = mqtt.publish.call_args.args
+    data = json.loads(payload)
+    assert topic == "energy/"+device+"/command"
+    assert data["limit_w"]==900 and data["expires_at"] and "relay_on" not in data

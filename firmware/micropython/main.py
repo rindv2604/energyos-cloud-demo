@@ -52,7 +52,42 @@ sequence_no = 0
 previous_power = 0.0
 relay_on = False
 auto_trip_latched = False
-over_since = None
+# Independent ceilings. A stricter site configuration always wins.
+HARD_W = min(2500, MAX_POWER_W)
+HARD_A = min(10, MAX_CURRENT_A)
+PERIOD = 5000
+limit_w = int(HARD_W)
+over_count = 0
+over_tick = None
+trip_message = ""
+limit_file = "power_limit.txt"
+
+
+def reset_count():
+    global over_count, over_tick
+    over_count = 0
+    over_tick = None
+
+
+def configure_limit(value):
+    global limit_w
+    if type(value) is not int or not 1 <= value <= HARD_W:
+        return False
+    if value != limit_w:
+        with open(limit_file + ".tmp", "w") as out:
+            out.write(str(value))
+        os.rename(limit_file + ".tmp", limit_file)
+        limit_w = value
+        reset_count()
+    return True
+
+
+try:
+    with open(limit_file) as saved:
+        limit_w = max(1, min(int(HARD_W), int(saved.read())))
+except (OSError, ValueError):
+    pass
+
 auto_trip_published = False
 mqtt_online = False
 time_synced = False
@@ -105,6 +140,8 @@ def parse_iso(value):
 
 def set_relay(on):
     global relay_on
+    if relay_on != bool(on):
+        reset_count()
     relay_on = bool(on)
     value = 1 if relay_on == RELAY_ACTIVE_HIGH else 0
     relay.value(value)
@@ -173,6 +210,8 @@ def publish_state():
         "pzem_status": pzem_status,
         "relay_on": relay_on,
         "auto_trip_latched": auto_trip_latched,
+        "limit_w": limit_w, "hard_w": HARD_W, "hard_a": HARD_A,
+        "over_count": over_count, "trip_reason": trip_message,
         "connection": "mqtt",
         "simulation": False,
         "created_at": utc_iso(),
@@ -190,7 +229,7 @@ def publish_auto_trip_alert():
         "device_id": DEVICE_ID,
         "alert_type": "auto_trip",
         "severity": "critical",
-        "message": "Relay da tu ngat do vuot nguong duy tri",
+        "message": trip_message,
         "created_at": now,
         "measured_at": now,
         "historical": False,
@@ -367,6 +406,12 @@ def on_command(data):
         accepted, reason = False, "expired_or_missing_expires_at"
     elif auto_trip_latched and requested_on:
         accepted, reason = False, "blocked_by_auto_trip_reset_required"
+    elif action == "SET_LIMIT":
+        try:
+            if not configure_limit(data.get("limit_w")):
+                accepted, reason = False, "invalid_limit"
+        except OSError:
+            accepted, reason = False, "limit_write_failed"
     elif action not in ("ON", "OFF", "SET_RELAY"):
         accepted, reason = False, "unsupported_action"
     else:
@@ -396,6 +441,8 @@ def on_command(data):
 
 def on_alert(data):
     global last_alert_id
+    if data.get("alert_type") == "ai_anomaly":
+        return
     alert_id = str(data.get("alert_id", ""))
     if alert_id and alert_id == last_alert_id:
         return
@@ -554,6 +601,8 @@ def connect_wifi():
             return False
     deadline = time.ticks_add(time.ticks_ms(), 15000)
     while not wifi.isconnected() and time.ticks_diff(deadline, time.ticks_ms()) > 0:
+        if USE_PZEM and time.ticks_diff(time.ticks_ms(), last_sample_at) >= PERIOD:
+            read_and_publish()
         time.sleep_ms(250)
     if wifi.isconnected():
         print("Wi-Fi connected:", wifi.ifconfig())
@@ -590,21 +639,36 @@ def local_relay_request(requested_on):
 
 
 def enforce_safety(power, current):
-    global over_since, auto_trip_latched
-    over = power > MAX_POWER_W or current > MAX_CURRENT_A
-    now = time.ticks_ms()
-    if over and over_since is None:
-        over_since = now
-    if not over:
-        over_since = None
-    if (over and over_since is not None and not auto_trip_latched and
-            time.ticks_diff(now, over_since) >= TRIP_SUSTAIN_SECONDS * 1000):
-        auto_trip_latched = True
-        set_relay(False)
-        show_alert("AUTO TRIP - relay OFF", True)
+    global over_tick, over_count, auto_trip_latched, trip_message
+    if auto_trip_latched or not relay_on:
+        reset_count()
+        return
+    if power > HARD_W or current > HARD_A:
+        trip_message = "Tu ngat: {} W / {} A, gioi han {} W / {} A".format(power, current, HARD_W, HARD_A)
+    elif power > limit_w and current >= 0:
+        now = time.ticks_ms()
+        if over_tick is not None:
+            gap = time.ticks_diff(now, over_tick)
+            if gap < PERIOD - 500:
+                return
+            if gap > PERIOD + 1500:
+                reset_count()
+        over_tick = now
+        over_count += 1
+        if over_count < 10:
+            return
+        trip_message = "Tu ngat: 10 mau vuot {} W, mau cuoi {} W".format(limit_w, power)
+    else:
+        reset_count()
+        return
+    auto_trip_latched = True
+    set_relay(False)
+    show_alert("AUTO TRIP - relay OFF", True)
+    try:
         publish_auto_trip_alert()
         publish_state()
-        print("AUTO_TRIP: relay locked OFF until reset")
+    except Exception as exc:
+        disconnect_mqtt(str(exc))
 
 
 def publish_or_spool(data):
@@ -622,8 +686,11 @@ def read_and_publish():
     global pzem_status
     global sequence_no, previous_power, last_voltage, last_current
     global last_power, last_energy, last_pf, last_error, last_sample_at
+    last_sample_at = time.ticks_ms()
     try:
         result = pzem.read()
+        if not (0 <= result["power_w"] < float("inf") and 0 <= result["current_a"] < float("inf")):
+            raise ValueError("invalid power/current")
     except Exception as exc:
         pzem_status = "unavailable"
         last_error = True
@@ -632,7 +699,7 @@ def read_and_publish():
         # Do not hammer a disconnected PZEM on every 50 ms loop.  Retrying at
         # the normal telemetry cadence leaves enough time for MQTT polling,
         # including incoming relay commands.
-        last_sample_at = time.ticks_ms()
+        reset_count()
         return
 
     pzem_status = "ok"
@@ -668,7 +735,11 @@ def read_and_publish():
     }
     previous_power = power
     publish_or_spool(sample)
-    last_sample_at = time.ticks_ms()
+    if over_count and mqtt_online:
+        try:
+            publish_state()
+        except Exception as exc:
+            disconnect_mqtt(str(exc))
     show_live()
     print("sample #{}: V={:.1f} V, I={:.3f} A, P={:.1f} W, E={:.3f} kWh, PF={:.2f}, relay={}".format(
         sequence_no, voltage, current, power, energy, pf, "ON" if relay_on else "OFF"))
@@ -687,8 +758,8 @@ def main():
     render()
     print("EnergyOS MicroPython meter", DEVICE_ID)
     print("MQTT {}:{}; PZEM RX={} TX={}".format(MQTT_HOST, MQTT_PORT, PZEM_RX_PIN, PZEM_TX_PIN))
+    last_sample_at = time.ticks_add(time.ticks_ms(), -PERIOD)
     connect_wifi()
-    last_sample_at = time.ticks_ms() - SAMPLE_PERIOD_MS
     button_on_state = {"last": button_on.value(), "changed": time.ticks_ms(), "pressed": False}
     button_off_state = {"last": button_off.value(), "changed": time.ticks_ms(), "pressed": False}
 
@@ -698,6 +769,8 @@ def main():
         if check_button(button_off, button_off_state):
             local_relay_request(False)
 
+        if USE_PZEM and time.ticks_diff(time.ticks_ms(), last_sample_at) >= PERIOD:
+            read_and_publish()
         if not wifi.isconnected():
             disconnect_mqtt("wifi_lost")
             connect_wifi()
@@ -706,9 +779,7 @@ def main():
             poll_mqtt()
             flush_spool()
 
-        if USE_PZEM and time.ticks_diff(time.ticks_ms(), last_sample_at) >= SAMPLE_PERIOD_MS:
-            read_and_publish()
-        elif not USE_PZEM:
+        if not USE_PZEM:
             report_pzem_disabled()
         save_stats()
         time.sleep_ms(50)

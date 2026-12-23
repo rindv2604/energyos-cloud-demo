@@ -1,6 +1,15 @@
 # EnergyOS · Ổ cắm IoT giám sát điện năng
 
-ESP32 chạy MicroPython, đọc PZEM và trao đổi dữ liệu với FastAPI qua MQTT. Dashboard hiển thị số đo, lịch điều khiển và cảnh báo. Mô hình One-Class SVM của đèn đang ở giai đoạn thử nghiệm. Không dùng kết quả AI làm cơ chế bảo vệ điện.
+ESP32 đọc PZEM, xử lý ngưỡng và điều khiển relay tại chỗ. FastAPI nhận dữ liệu qua MQTT. Các mô hình phát hiện bất thường cũ chỉ lưu để tham khảo. AI hiện dùng cho nhận diện tải và dự báo điện năng.
+
+## Ngưỡng và phân tích
+
+- Sau khi cập nhật firmware, chọn ổ thật và lưu ngưỡng nguyên theo W. Chờ trạng thái từ ESP32. Cài đặt lưu trong power_limit.txt. Chỉ thay đổi ngưỡng khi nhận SET_LIMIT hợp lệ. Trước lần lưu đầu tiên ngưỡng trùng trần W của firmware.
+- Chu kỳ mục tiêu 5 giây. Đếm 10 mẫu vượt liên tục, khoảng 45 giây giữa mẫu đầu và cuối. Mẫu bằng hoặc thấp hơn, lỗi đọc, gián đoạn, thay ngưỡng hoặc đổi trạng thái relay sẽ xóa bộ đếm. Vượt trần W hoặc A ngắt ngay ở mẫu hợp lệ đầu tiên. Sau khi ngắt, khóa bật đến khi khởi động lại. Kiểm tra nguyên nhân trước khi khởi động lại.
+- Giới hạn phần mềm lấy giá trị thấp hơn giữa cấu hình bo và 2500 W, 10 A tương ứng. Chưa xác minh định mức toàn bộ phần cứng. Việc đọc cảm biến, Wi-Fi và MQTT có thể bị trễ. Không dùng thay bảo vệ điện chuyên dụng.
+- Cảnh báo trên web và thông báo trình duyệt cần trang đang chạy, mạng và quyền hệ điều hành. Chưa có máy chủ Web Push khi đóng trang.
+- Nhận diện thử nghiệm một tải ổn định. ai/load_centers.json lưu trung vị W, A, PF của 31 mẫu đèn 16–20 W từ lamp-review/cloud.csv (235–278) và 46 mẫu quạt 39–43 W trong 51 mẫu cuối của phiên đo ngày 21/12/2026 UTC (bản sao cục bộ). Ba mẫu phải cùng gần một tâm với khoảng cách Euclid chuẩn hóa theo 3 W, 0,035 A và 0,10 PF không quá 1. Hai tải có đặc trưng giống nhau có thể bị nhầm. Chưa kiểm định độ chính xác độc lập.
+- Hồi quy Ridge theo thứ trong tuần dùng chênh lệch công tơ trong ngày giờ Việt Nam. Trong 60 ngày cần 7 ngày có độ phủ ít nhất 23 giờ 55 phút, không mất mẫu trên 15 phút, không giảm bộ đếm và ngày mới nhất cách tối đa 7 ngày. Nhân tổng dự báo tháng tới với đơn giá cố định trên web. SQLite tạm thời sẽ mất lịch sử khi môi trường bị tạo lại.
 
 | Thư mục | Nội dung |
 | --- | --- |

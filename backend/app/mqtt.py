@@ -19,10 +19,7 @@ def now_iso() -> str:
 class BackendIngestor:
     def __init__(self, db: Database, detector: AnomalyDetector | None = None, ack_publisher: Callable[[str, str], None] | None = None):
         self.db = db
-        self.detector = detector
         self.ack_publisher = ack_publisher
-        self._lamp_streak = 0
-        self._lamp_boot = None
         self.fan_capture = None
 
     def handle(self, mqtt_topic: str, payload: bytes | str) -> None:
@@ -37,7 +34,7 @@ class BackendIngestor:
                 self.measurement(data)
             elif kind == STATE:
                 self.db.update_device_state(device_id, data, now_iso())
-            elif kind == ALERT:
+            elif kind == ALERT and data.get("alert_type") != "ai_anomaly":
                 self.db.add_alert(data)
             elif kind == COMMAND_ACK:
                 self.db.add_command_ack(data)
@@ -54,25 +51,6 @@ class BackendIngestor:
         data["received_at"] = str(data.get("received_at") or "").strip() or now_iso()
         if not measured_at:
             data["timestamp_known"] = False
-        # Older firmware and the live MQTT simulator publish the primary PZEM
-        # values but not the derived power delta.  The deployed Isolation
-        # Forest feature vector includes that value, so derive it from the
-        # previous saved sample instead of silently disabling AI scoring.
-        if data.get("power_delta_w") is None and data.get("power_w") is not None:
-            previous = self.db.one(
-                "SELECT power_w FROM measurements WHERE device_id=? "
-                "ORDER BY COALESCE(NULLIF(measured_at,''),received_at) DESC LIMIT 1",
-                (data["device_id"],),
-            )
-            try:
-                data["power_delta_w"] = round(
-                    float(data["power_w"]) - float(previous["power_w"] if previous else 0.0),
-                    6,
-                )
-            except (TypeError, ValueError, KeyError):
-                data["power_delta_w"] = None
-        score = None
-        anomalous = False
         data.pop("fan_session", None)
         data.pop("fan_speed", None)
         capture = self.fan_capture
@@ -92,37 +70,9 @@ class BackendIngestor:
                 valid = False
             if valid:
                 data.update(fan_session=capture["id"], fan_speed=capture["speed"])
-        elif self.detector:
-            score, anomalous = self.detector.predict(data)
-        inserted = self.db.insert_measurement(data, score)
+        inserted = self.db.insert_measurement(data)
         if self.ack_publisher:
             self.ack_publisher(topic(data["device_id"], MEASUREMENT_ACK), json.dumps({"sample_id": data["sample_id"], "saved": True, "duplicate": not inserted}))
-        # Keep lamp AI
-        # advisory on the dashboard only. Never suppress hardware alerts.
-        lamp = data["device_id"] == "esp32-meter-02"
-        if lamp and inserted:
-            if data.get("is_backfill"):
-                return
-            boot = data.get("boot_session")
-            if boot != self._lamp_boot or not anomalous:
-                self._lamp_streak = 0
-            self._lamp_boot = boot
-            if anomalous:
-                self._lamp_streak = min(4, self._lamp_streak + 1)
-                if self._lamp_streak != 3:
-                    return
-        if inserted and anomalous:
-            alert = {
-                "alert_id": f"ai-{data['sample_id']}", "device_id": data["device_id"],
-                "alert_type": "ai_anomaly", "severity": "warning",
-                "message": ("AI: 3 mẫu liên tiếp lệch mô hình đèn 18 W. Kiểm tra tải."
-                            if lamp else "AI phát hiện mẫu công suất bất thường"),
-                "created_at": now_iso(), "measured_at": data.get("measured_at"),
-                "historical": bool(data.get("is_backfill", False)),
-                "details": {"score": score, "sample_id": data["sample_id"]},
-            }
-            if self.db.add_alert(alert) and not lamp and self.ack_publisher:
-                self.ack_publisher(topic(data["device_id"], ALERT), json.dumps(alert, ensure_ascii=False))
 
 
 class PahoBackendBridge:

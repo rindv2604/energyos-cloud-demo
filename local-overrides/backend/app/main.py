@@ -16,7 +16,7 @@ from fastapi import FastAPI, HTTPException, Query, Request as LocalRequest
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from .ai import ProfiledAnomalyDetector
+from .insights import insights
 from .chatbot import ChatbotService
 from .config import settings
 from .db import Database
@@ -27,8 +27,7 @@ from .tts_normalize import normalize_vietnamese_tts
 
 db = Database(settings.database_path)
 profile_registry = DeviceProfileRegistry()
-detector = ProfiledAnomalyDetector(settings.model_path, settings.ai_score_threshold, profile_registry)
-ingestor = BackendIngestor(db, detector)
+ingestor = BackendIngestor(db)
 app = FastAPI(title="IoT Giám sát điện năng", version="1.0.0")
 web_dir = Path(__file__).resolve().parents[2] / "frontend"
 app.mount("/static", StaticFiles(directory=web_dir), name="static")
@@ -74,7 +73,7 @@ def index() -> str:
 
 @app.get("/health")
 def health() -> dict:
-    return {"ok": True, "ai_ready": detector.ready, "web_control_enabled": settings.web_control_enabled, "mqtt": {"host": settings.mqtt_host, "port": settings.mqtt_port}}
+    return {"ok": True, "ai_ready": True, "web_control_enabled": settings.web_control_enabled, "mqtt": {"host": settings.mqtt_host, "port": settings.mqtt_port}}
 
 
 @app.get("/api/tts/vi")
@@ -95,20 +94,10 @@ def vietnamese_speech(text: str = Query(min_length=1, max_length=180)) -> Respon
     return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=300"})
 
 
-def _experiment_ai_info() -> dict:
-    metadata_path = Path(settings.ai_experiment_metadata_path)
-    if not metadata_path.exists():
-        return {"ready": False, "role": "research_experiment", "model_path": settings.ai_experiment_model_path, "model_name": "Isolation Forest UCI-235 experiment", "deployed_to_pzem": False}
-    try:
-        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {"ready": False, "role": "research_experiment", "model_path": settings.ai_experiment_model_path, "model_name": "Isolation Forest UCI-235 experiment", "deployed_to_pzem": False}
-    return {"ready": Path(settings.ai_experiment_model_path).exists(), "role": "research_experiment", **metadata, "deployed_to_pzem": False}
-
-
 @app.get("/api/ai/info")
-def ai_info(device_id: str = Query("")) -> dict:
-    return {"production": detector.info(device_id or None), "experiment": _experiment_ai_info()}
+def ai_info(device_id: str = Query(""), price: float = Query(2500, ge=0, le=100000000)):
+    return insights(db, device_id or "esp32-meter-02", price)
+
 
 
 def fan_status():
@@ -160,8 +149,7 @@ def summary(device_id: str = Query("")) -> dict:
     else:
         latest = db.one("SELECT * FROM measurements ORDER BY received_at DESC LIMIT 1")
     devices = profile_registry.enrich_devices(db.rows("SELECT * FROM devices ORDER BY device_id"))
-    production_ai = detector.info(device_id or None)
-    return {"fan": fan_status(), "latest": latest, "devices": devices, "ai_ready": production_ai["ready"], "web_control_enabled": settings.web_control_enabled, "ai": {"production": production_ai, "experiment": _experiment_ai_info()}}
+    return {"fan": fan_status(), "latest": latest, "devices": devices, "ai_ready": True, "web_control_enabled": settings.web_control_enabled}
 
 
 @app.get("/api/measurements")
@@ -532,6 +520,16 @@ def _publish_command(device_id: str, body: dict) -> dict:
     import json
     import uuid
     payload = dict(body)
+    if str(payload.get("action", "")).upper() == "SET_LIMIT":
+        record = db.one("SELECT last_state_json FROM devices WHERE device_id=?", (device_id,))
+        status = json.loads(record["last_state_json"] or "{}") if record else {}
+        value = payload.get("limit_w")
+        if device_id != "esp32-meter-02" or not status.get("hard_w"):
+            raise HTTPException(409, "Chờ ESP32 kết nối với firmware hỗ trợ ngưỡng")
+        if type(value) is not int or not 1 <= value <= min(status["hard_w"], 2500):
+            raise HTTPException(422, "Ngưỡng công suất không hợp lệ")
+        payload = dict(action="SET_LIMIT", limit_w=value,
+                       expires_at=(datetime.now(timezone.utc)+timedelta(seconds=15)).strftime("%Y-%m-%dT%H:%M:%SZ"))
     payload.setdefault("command_id", str(uuid.uuid4()))
     try:
         if not bridge.client.is_connected():

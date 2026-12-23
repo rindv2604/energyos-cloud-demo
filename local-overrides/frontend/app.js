@@ -1350,6 +1350,7 @@ async function loadLatestAlerts(reset = false) {
     if (!page.items?.length && Number(page.unread_count) === 0) { state.alerts = []; state.alertCursor = null; state.alertsHasMore = false; }
     const staleReadResponse = readVersionAtRequest !== state.alertReadVersion;
     mergeAlerts(page.items, staleReadResponse);
+    notifyTrip(page.items).catch(()=>{});
     state.alertsInitialized = true;
     if (reset) state.alertsHasMore = Boolean(page.has_more);
     else if (!state.alertsHasMore && page.has_more) state.alertsHasMore = !state.alerts.some(alert => Number(alert.id) === Number(page.next_before_id));
@@ -1370,6 +1371,7 @@ async function loadMoreAlerts() {
     const beforeLength = state.alerts.length;
     const staleReadResponse = readVersionAtRequest !== state.alertReadVersion;
     mergeAlerts(page.items, staleReadResponse);
+    notifyTrip(page.items).catch(()=>{});
     state.alertsHasMore = Boolean(page.has_more);
     state.alertsInitialized = true;
     if (!staleReadResponse) updateUnreadBadge(page.unread_count);
@@ -1492,8 +1494,9 @@ function drawPowerChart(rows, hoverIndex = chartState.powerHoverIndex) {
   const chartW = width - pad.left - pad.right; const chartH = height - pad.top - pad.bottom;
   ctx.font = '10.5px "DM Mono", monospace'; ctx.lineWidth = 1; ctx.strokeStyle = gridColor; ctx.fillStyle = axisColor;
   for (let i = 0; i <= 4; i++) { const y = pad.top + chartH * i / 4; ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(width - pad.right, y); ctx.stroke(); ctx.fillText(`${Number((max - step * i).toFixed(2))}`, 3, y + 4); }
-  $('powerLimit').hidden = !(min <= 2500 && max >= 2500);
-  if (min <= 2500 && max >= 2500) { const limitY = pad.top + chartH * yRatio(2500); ctx.setLineDash([5, 4]); ctx.strokeStyle = limitColor; ctx.beginPath(); ctx.moveTo(pad.left, limitY); ctx.lineTo(width - pad.right, limitY); ctx.stroke(); ctx.setLineDash([]); }
+  const savedLimit=limitReport().limit_w;
+  $('powerLimit').hidden = !(min <= savedLimit && max >= savedLimit);
+  if (min <= savedLimit && max >= savedLimit) { const limitY = pad.top + chartH * yRatio(savedLimit); ctx.setLineDash([5, 4]); ctx.strokeStyle = limitColor; ctx.beginPath(); ctx.moveTo(pad.left, limitY); ctx.lineTo(width - pad.right, limitY); ctx.stroke(); ctx.setLineDash([]); }
   chartState.powerPoints = [];
   if (!values.length) return;
 
@@ -1707,39 +1710,82 @@ function renderSummary() {
   $('powerTrend').className = `trend ${delta > 2 ? 'up' : delta < -2 ? 'down' : 'neutral'}`;
 }
 
+let limitEdit = false, limitPending = null;
+function limitReport() {
+  const device = state.summary?.devices?.find(d => d.device_id === 'esp32-meter-02');
+  if (controlDevice() !== 'esp32-meter-02') return {};
+  try { return JSON.parse(device?.last_state_json || '{}') || {}; } catch { return {}; }
+}
 function renderAI() {
-  const production = state.aiInfo?.production || state.summary?.ai?.production;
-  const id = currentDevice() || 'esp32-meter-02';
-  const ready = production?.ready && production.device_id === id;
-  const row = currentRows().filter(r => r.device_id === id && !r.is_backfill).at(-1);
-  const stale = !row || Date.now() - Date.parse(row.received_at) > 30000;
-  const score = ready && !stale && row.relay_on && row.ai_score != null ? Number(row.ai_score) : null;
-  const below = score != null && score < Number(production?.score_threshold ?? 0);
-  const lamp = production?.profile_id === 'light';
-  const recent = currentRows().filter(r => r.device_id === id && !r.is_backfill).slice(-3);
-  const anomaly = below && (!lamp || (recent.length === 3 && recent.every(r =>
-    r.boot_session === row.boot_session && r.relay_on && r.ai_score != null && Number(r.ai_score) < production.score_threshold)));
-  const aiAlerts = state.alerts.filter(a => a.alert_type === 'ai_anomaly' && a.device_id === id);
-  $('scoreRing').style.setProperty('--score', score == null ? '0%' : Math.max(0, Math.min(100, 50 + (production.score_threshold - score) * 100)) + '%');
-  $('scoreRing').classList.toggle('anomaly', anomaly);
-  setMetricText('aiScore', score == null ? '—' : fmt(score, 2));
-  setMetricText('aiAlertCount', aiAlerts.length);
-  setText('aiSampleTime', score == null ? '—' : timeFmt(row.measured_at || row.received_at));
-  const pill = $('aiStatus');
-  pill.className = 'status-pill ' + (score == null ? 'loading' : anomaly ? 'danger' : 'ready');
-  pill.textContent = !ready ? 'Thiếu mô hình' : stale ? 'Chờ dữ liệu' : !row.relay_on ? 'Tải đang tắt' : score == null ? 'Chờ mẫu' : anomaly ? 'Bất thường' : below ? 'Đang kiểm tra' : 'Bình thường';
-  setText('aiHeadline', (production?.display_name || 'Thiết bị') + ' · ' + pill.textContent);
-  setText('aiDescription', !ready ? 'Chưa có mô hình riêng cho thiết bị này.' : score == null ? 'AI sẽ phân tích khi tải bật và có số đo mới từ PZEM.' : 'Điểm dưới ' + fmt(production.score_threshold, 2) + (lamp ? ' trong 3 mẫu liên tiếp mới cảnh báo. Điểm hiện tại là ' : ' được xem là bất thường. Điểm hiện tại là ') + fmt(score, 2) + '.');
-  const experiment = state.aiInfo?.experiment || state.summary?.ai?.experiment;
-  setText('aiModelVersion', production?.model_version || '—');
-  setText('aiDatasetName', production?.dataset || '—');
-  setText('aiTrainedAt', production?.trained_at ? dateFmt(production.trained_at) : production?.calibration_status === 'required' ? 'Cần hiệu chỉnh' : 'Chưa có metadata');
-  setText('aiDatasetNote', experiment?.ready && !ready ? `Có model nghiên cứu ${experiment.model_version}; chưa dùng cho thiết bị này.` : (production?.warning || 'Chưa có metadata model.'));
+  const info = state.aiInfo, f = info?.forecast;
+  setText('loadGuess', info?.recognition || 'Đang chờ dữ liệu');
+  setText('futureMonth', 'DỰ BÁO THÁNG ' + (f?.month || 'TỚI'));
+  setText('futureEnergy', f?.kwh == null ? 'Chưa đủ dữ liệu' : fmt(f.kwh, 3)+' kWh · '+fmt(f.cost,0)+' đ');
+  setText('futureCost', !f ? 'Đang chờ máy chủ' : f.kwh == null ?
+    f.days+' ngày đủ dữ liệu trong 60 ngày qua. Cần ít nhất 7 ngày, có dữ liệu trong tuần gần nhất.' :
+    'Từ '+f.days+' ngày đo, theo đơn giá ở mục Ước tính tiền điện.');
+  const d = limitReport(), range = $('limitRange'), number = $('limitNumber');
+  const fresh = Math.abs(Date.now()-Date.parse(d.created_at)) < 45000;
+  const supported = !!d.hard_w && !!d.limit_w;
+  const enabled = fresh && supported && state.summary?.web_control_enabled;
+  if (limitPending && d.limit_w === limitPending.value && fresh) {
+    limitPending = null; limitEdit = false; toast('ESP32 đã áp dụng ngưỡng.');
+  } else if (limitPending && Date.now()>limitPending.until) {
+    limitPending = null; toast('Chưa nhận được xác nhận từ ESP32.');
+  }
+  if (supported) {
+    range.max = number.max = d.hard_w;
+    if (!limitEdit) range.value = number.value = d.limit_w;
+  }
+  range.disabled = number.disabled = !enabled || !!limitPending;
+  $('saveLimit').disabled = range.disabled || !number.value || !number.validity.valid || Number(number.value)===d.limit_w;
+  setText('limitStatus', controlDevice() !== 'esp32-meter-02' ? 'Chọn ổ ESP32 thật để đặt ngưỡng.' :
+    !supported ? 'Chờ ESP32 kết nối với firmware hỗ trợ đặt ngưỡng.' :
+    !fresh ? 'Mất kết nối · Lần cuối '+d.limit_w+' W' :
+    limitPending ? 'Chờ ESP32 xác nhận…' : d.auto_trip_latched ? 'Đã khóa relay · '+d.trip_reason :
+    'Đang áp dụng '+d.limit_w+' W · '+d.over_count+'/10 mẫu vượt ngưỡng');
+  setText('hardLimits', supported ? 'Giới hạn firmware '+d.hard_w+' W hoặc '+d.hard_a+' A. Vượt một trong hai sẽ ngắt ngay ở mẫu đo đó. Đây không phải định mức an toàn của toàn bộ ổ.' : '');
+}
+for (const id of ['limitRange','limitNumber']) $(id).addEventListener('input', e=>{
+  limitEdit = true;
+  if (id==='limitRange') $('limitNumber').value=e.target.value;
+  else if (e.target.validity.valid) $('limitRange').value=e.target.value;
+  renderAI();
+});
+$('saveLimit').onclick = async ()=>{
+  const value=Number($('limitNumber').value);
+  if (limitPending || !limitReport().hard_w || !$('limitNumber').validity.valid || !value) return;
+  limitPending={value,until:Date.now()+20000}; renderAI();
+  try {
+    const res=await fetch('/api/commands/esp32-meter-02',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'SET_LIMIT',limit_w:value})});
+    if(!res.ok) throw Error((await res.json()).detail || 'Lưu ngưỡng thất bại');
+    setTimeout(refresh,1200);
+  } catch(e) {limitPending=null;renderAI();toast(e.message);}
+};
+let tripWorker;
+if ('serviceWorker' in navigator && 'Notification' in window)
+  tripWorker=navigator.serviceWorker.register('/static/trip-worker.js').catch(()=>null);
+$('allowAlerts').onclick = async ()=>{
+  try {
+    if (await Notification.requestPermission()!=='granted') throw Error();
+    setText('notifyHelp','Đã cho phép thông báo khi web đang mở.');
+  } catch {setText('notifyHelp','Trình duyệt chưa cấp quyền. Trang vẫn hiển thị cảnh báo tự ngắt.');}
+};
+async function notifyTrip(items) {
+  const trip=items?.find(a=>a.alert_type==='auto_trip' && a.device_id==='esp32-meter-02' && !a.historical);
+  if (!trip || Math.abs(Date.now()-Date.parse(trip.created_at))>120000 || localStorage.getItem('lastTrip')===trip.alert_id) return;
+  localStorage.setItem('lastTrip',trip.alert_id);
+  toast('Ổ đã tự ngắt · '+trip.message);
+  if (window.Notification?.permission!=='granted') return;
+  const worker=await tripWorker;
+  const opts={body:trip.message,tag:trip.alert_id,icon:'/static/cloud.png'};
+  if(worker?.active) await worker.showNotification('EnergyOS · Đã tự ngắt',opts);
+  else new Notification('EnergyOS · Đã tự ngắt',opts);
 }
 
 function renderAlerts() {
   const rows = state.filter === 'all' ? state.alerts : state.alerts.filter(alert => alert.alert_type === state.filter);
-  updateUnreadBadge(state.unreadCount); setText('aiAlertCount', state.alerts.filter(alert => alert.alert_type === 'ai_anomaly').length);
+  updateUnreadBadge(state.unreadCount);
   const more = $('loadMoreAlerts'); if (more) { more.hidden = !state.alertsHasMore; more.disabled = state.alertsLoading; }
   const markAll = $('markAllAlertsRead'); if (markAll) markAll.disabled = state.unreadCount === 0;
   const clearLog = $('clearAlertLog'); if (clearLog) clearLog.disabled = state.alerts.length === 0 && state.unreadCount === 0;
@@ -2400,7 +2446,7 @@ async function refresh() {
       fetch(`/api/energy/daily${device ? `?device_id=${encodeURIComponent(device)}` : ''}`).then(r => r.json()),
       fetch(`/api/cost/range${rangeQuery}`).then(r => r.json()),
       fetch(`/api/schedules${scheduleQuery}`).then(r => r.json()),
-      fetch(`/api/ai/info${profileQuery || '?device_id=esp32-meter-02'}`).then(r => r.ok ? r.json() : null),
+      fetch(`/api/ai/info${profileQuery || '?device_id=esp32-meter-02'}&price=${encodeURIComponent(price || 2500)}`).then(r => r.ok ? r.json() : null),
     ]);
     state.summary = summary;
     state.aiInfo = aiInfo;

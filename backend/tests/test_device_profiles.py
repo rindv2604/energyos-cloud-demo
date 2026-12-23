@@ -7,19 +7,9 @@ def test_meter_is_mapped_to_light_profile_without_legacy_fallback():
     profile = registry.for_device("esp32-meter-02")
     assert profile["profile_id"] == "light"
     assert profile["device_type"] == "light"
-    assert profile["calibration_required"] is True
-
-    detector = ProfiledAnomalyDetector("ai/legacy_models/isolation_forest.joblib", 0.0, registry)
-    score, anomaly = detector.predict({
-        "device_id": "esp32-meter-02",
-        "relay_on": True,
-        "power_w": 18.0,
-        "current_a": 0.118,
-        "pf": 0.66,
-        "power_delta_w": 0.0,
-    })
-    assert score is None
-    assert anomaly is False
+    # Legacy anomaly model metadata no longer determines live load recognition.
+    from backend.app.insights import CENTERS
+    assert any(17 < item["center"][0] < 19 for item in CENTERS)
 
 
 def test_profile_registry_has_future_appliance_types():
