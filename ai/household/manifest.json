@@ -1,0 +1,671 @@
+[
+  {
+    "name": "Charger-Smartphone__dev_D32328_2011.11.20.csv",
+    "group": "D32328",
+    "sha256": "4ae5d7b6a3166a624e3ea22941aa961afa1b9b683aea847094da72656a1d8d28",
+    "windows": 1034,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Charger-Smartphone/dev_D32328_2011.11.20.csv"
+  },
+  {
+    "name": "Charger-Smartphone__dev_D337C9_2012.01.20.csv",
+    "group": "D337C9",
+    "sha256": "c5b3821df2c861b5d68dfa988123e01397156be63122a175903519953f62d837",
+    "windows": 8275,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Charger-Smartphone/dev_D337C9_2012.01.20.csv"
+  },
+  {
+    "name": "Charger-Smartphone__dev_D337C9_2012.01.21.csv",
+    "group": "D337C9",
+    "sha256": "c6aabb9715679691fb15459873bc8aded31020c7beb33a4083ff54f83939d186",
+    "windows": 10836,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Charger-Smartphone/dev_D337C9_2012.01.21.csv"
+  },
+  {
+    "name": "Charger-Smartphone__dev_D337C9_2012.01.23.csv",
+    "group": "D337C9",
+    "sha256": "43cf350d1c2530523689111e0adbd26f29bae54f48ee7107e29f30a0821cb8fa",
+    "windows": 7327,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Charger-Smartphone/dev_D337C9_2012.01.23.csv"
+  },
+  {
+    "name": "PC-Desktop__Desktop_Denis_2011.12.30.csv",
+    "group": "Denis",
+    "sha256": "5a8074c7403153354d2764ac5807b743e06a3b2fc146507b669e61ca1cafd555",
+    "windows": 17173,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/Desktop_Denis_2011.12.30.csv"
+  },
+  {
+    "name": "PC-Desktop__Desktop_Denis_2012.01.05.csv",
+    "group": "Denis",
+    "sha256": "bb0c75ca7488578cb9f37ecc6801139e3333b98872ee4d9d52572ec221e05014",
+    "windows": 17184,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/Desktop_Denis_2012.01.05.csv"
+  },
+  {
+    "name": "PC-Desktop__Desktop_Schalli_2011.12.31.csv",
+    "group": "Schalli",
+    "sha256": "5387ed6df5ae1c5199f2a5991f5c0df24534b2243cc247a65fa6cc170369f8ce",
+    "windows": 17178,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/Desktop_Schalli_2011.12.31.csv"
+  },
+  {
+    "name": "PC-Desktop__Desktop_Schalli_2012.01.05.csv",
+    "group": "Schalli",
+    "sha256": "89fcfea50b74d4090f9cad5c38b5100203c8cbd8c6dd1c29ec48992954c35a20",
+    "windows": 17183,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/Desktop_Schalli_2012.01.05.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_11F01E_2011.11.23.csv",
+    "group": "11F01E",
+    "sha256": "bbf5368f94b2eafe9235b2c6d9742f2a212e0ff58c06ec466de0bb8707b3602f",
+    "windows": 16505,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_11F01E_2011.11.23.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_11F01E_2011.11.27.csv",
+    "group": "11F01E",
+    "sha256": "f0a0f52e6a0f7968178487da628117b0c2284d9439126c11441b1c805b0d33d1",
+    "windows": 16474,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_11F01E_2011.11.27.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_59AC89_2011.08.22.csv",
+    "group": "59AC89",
+    "sha256": "ab643397223765e892938b68380e249aa070ea012151dd7c4c0405c630592204",
+    "windows": 4714,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_59AC89_2011.08.22.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_59AC89_2011.08.23.csv",
+    "group": "59AC89",
+    "sha256": "f222ae8efdb358aa7d3693bbd6bf8cbdd2bf6e3b2a8801894fcc4a79200dea6c",
+    "windows": 4489,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_59AC89_2011.08.23.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_59AC8E_2011.08.02.csv",
+    "group": "59AC8E",
+    "sha256": "c805cebf6752a733f65dec74b3770bdeda286bc68c57249e9f5160f566d162a9",
+    "windows": 17205,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_59AC8E_2011.08.02.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_59AC8E_2011.08.04.csv",
+    "group": "59AC8E",
+    "sha256": "f4cc6b32caa8e539df78029f68e9277cced4716b5cfbfda474d87127ca98a744",
+    "windows": 17188,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_59AC8E_2011.08.04.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_59ADA7_2012.01.14.csv",
+    "group": "59ADA7",
+    "sha256": "0fcce93f3f54317cc83d04e51fb255161add47cf2d6986f91e822f1b0e0faadf",
+    "windows": 17172,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_59ADA7_2012.01.14.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_59ADA7_2012.01.17.csv",
+    "group": "59ADA7",
+    "sha256": "e572fa2bdf6eee036ec3d7a8a25d5ce9d60e7dacd6c2ba1b5bff689eb8ac850f",
+    "windows": 17177,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_59ADA7_2012.01.17.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_7296D7_2012.01.20.csv",
+    "group": "7296D7",
+    "sha256": "72589bd220343bee655da4ccecc26852ef53df7434bb64aa6fd2c463dfdd7d7d",
+    "windows": 17172,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_7296D7_2012.01.20.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_7296D7_2012.01.21.csv",
+    "group": "7296D7",
+    "sha256": "93af5289987e214770f62af6e14949a4705ef9d922d8d733af15f4218f2dfd57",
+    "windows": 17176,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_7296D7_2012.01.21.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_B7BEA1_2011.11.21.csv",
+    "group": "B7BEA1",
+    "sha256": "fd28b79b2c9e360a5e0d1e7fda0798112748f08b957bdcb03dd3b4437169ebdc",
+    "windows": 13433,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_B7BEA1_2011.11.21.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_B7E6FA_2011.12.03.csv",
+    "group": "B7E6FA",
+    "sha256": "da95918465c98a83656021ae81b6506cf998e66da030e1d82be81729933e2336",
+    "windows": 16498,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_B7E6FA_2011.12.03.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_B7E6FA_2011.12.05.csv",
+    "group": "B7E6FA",
+    "sha256": "8999aedf54bfe28d573b53f005821b0a6b313841d12f6e5eaf1931aca23f32ce",
+    "windows": 16509,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_B7E6FA_2011.12.05.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_D337C9_2012.06.13.csv",
+    "group": "D337C9",
+    "sha256": "b3c6fc5b6d205f7e83c5c831706e01fd620916c31a94a79b7c019d7e12d3620d",
+    "windows": 17117,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_D337C9_2012.06.13.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_D337C9_2012.06.14.csv",
+    "group": "D337C9",
+    "sha256": "ebb484919484842782d499f3419c489aec980e3abaca5df25e342e3219b47f80",
+    "windows": 17133,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_D337C9_2012.06.14.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_D35C05_2012.06.14.csv",
+    "group": "D35C05",
+    "sha256": "d3dfa7b436a671e11e939749b64ba6311d456d240789d3fc59971ed1b1d9d63b",
+    "windows": 17232,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_D35C05_2012.06.14.csv"
+  },
+  {
+    "name": "PC-Desktop__dev_D35C05_2012.06.18.csv",
+    "group": "D35C05",
+    "sha256": "77a60f6a9887a91d86b91d2c342d8b739261111c657c076f5e955d5332616fcb",
+    "windows": 17261,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Desktop/dev_D35C05_2012.06.18.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_5AE2CA_2012.01.21.csv",
+    "group": "5AE2CA",
+    "sha256": "0937dd6b0c2708d7db9715b028c7e09a88b1f313b416825876beb29be29e0e7d",
+    "windows": 8205,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_5AE2CA_2012.01.21.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_5AE2CA_2012.01.22.csv",
+    "group": "5AE2CA",
+    "sha256": "c9a2c80cbe7209725a82160579dfa215cf8b19e6b61a04da33592af8c8112972",
+    "windows": 8202,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_5AE2CA_2012.01.22.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_B1B603_2012.01.25.csv",
+    "group": "B1B603",
+    "sha256": "d52ea050e54a7259ff3a8f1e044fe0b807f03fbcc26ba64b45c10d59d3523118",
+    "windows": 17230,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_B1B603_2012.01.25.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_B1B603_2012.01.26.csv",
+    "group": "B1B603",
+    "sha256": "bee1b0ef95d55197d595b3a1c11c3384bc3a6616c343bde9e77a49ce7bd32698",
+    "windows": 17237,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_B1B603_2012.01.26.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_B7BEA1_2011.12.20.csv",
+    "group": "B7BEA1",
+    "sha256": "088d85cf425618be074467583d5eb2913dbcd5b0e25bd0e6fc6395ded2dba11b",
+    "windows": 15933,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_B7BEA1_2011.12.20.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_B7BEA1_2012.01.09.csv",
+    "group": "B7BEA1",
+    "sha256": "2a5acb3c6eb3f54ff8c15145386fb99c2c3542946f265d6b1332cc31fd4f0bcc",
+    "windows": 17212,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_B7BEA1_2012.01.09.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_B7DF9D_2011.11.19.csv",
+    "group": "B7DF9D",
+    "sha256": "645e36ee98f0dc27512fc9ec05bf20b8ac69676901f2530269453895cb99d2e2",
+    "windows": 3507,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_B7DF9D_2011.11.19.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_B7DF9D_2011.11.21.csv",
+    "group": "B7DF9D",
+    "sha256": "addfb1dde4a8e518944c6d63a20071cffb8eacdc9935d3127f3f4c92fdc71e36",
+    "windows": 8039,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_B7DF9D_2011.11.21.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_B8148C_2012.02.05.csv",
+    "group": "B8148C",
+    "sha256": "77939f675d51d6a57d5085a032020c4c86752c7c65ba596fe32845be3f4ffaf8",
+    "windows": 6045,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_B8148C_2012.02.05.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_B8148C_2012.02.12.csv",
+    "group": "B8148C",
+    "sha256": "0934d5e705a847879b55b73020ac2c49cd5066ed03a1b1850d065a3f46e6e19e",
+    "windows": 6160,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_B8148C_2012.02.12.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_D320C8_2011.11.26.csv",
+    "group": "D320C8",
+    "sha256": "1c43004521eb53c7176d164671153e4511b3490c005691cfd3605900a63875be",
+    "windows": 17252,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_D320C8_2011.11.26.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_D320C8_2011.12.03.csv",
+    "group": "D320C8",
+    "sha256": "f2b80a597c3dc0b1f3d1d342d7045bcc92013e8a0250d67d6eb8ea32f6379e76",
+    "windows": 17243,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_D320C8_2011.12.03.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_D338C9_2012.01.21.csv",
+    "group": "D338C9",
+    "sha256": "0a6d51df70c5f28038e38a806473c903966641ee3171d98e21afa9701e77df1e",
+    "windows": 10840,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_D338C9_2012.01.21.csv"
+  },
+  {
+    "name": "PC-Laptop__dev_D338C9_2012.01.23.csv",
+    "group": "D338C9",
+    "sha256": "0ed8fb914fe3e83c3101d2e5161a12bd834fbef21bbb21ab0e67c0d1a3201f9d",
+    "windows": 7300,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/PC-Laptop/dev_D338C9_2012.01.23.csv"
+  },
+  {
+    "name": "Refrigerator__dev_599393_2012.01.16.csv",
+    "group": "599393",
+    "sha256": "72c1a072227fa2b136459b6a56a8d204c2c0f78be1dff409c6d44173564928a2",
+    "windows": 5243,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_599393_2012.01.16.csv"
+  },
+  {
+    "name": "Refrigerator__dev_599393_2012.01.17.csv",
+    "group": "599393",
+    "sha256": "edf3bc3fb53d68149a1d5ada3ec8b81fd90a6a38a6d21c3fcbf34bf4437f61e7",
+    "windows": 4694,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_599393_2012.01.17.csv"
+  },
+  {
+    "name": "Refrigerator__dev_76C07F_2012.06.18.csv",
+    "group": "76C07F",
+    "sha256": "96c5809c80814b7d499055b51003e66e915b20821ba16e3f342ab1fd5483b0dd",
+    "windows": 4085,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_76C07F_2012.06.18.csv"
+  },
+  {
+    "name": "Refrigerator__dev_76C07F_2012.06.19.csv",
+    "group": "76C07F",
+    "sha256": "3717cc6bd2c80b6bb2b4f23b86702f1ca816f9e5d16096af1fd9048b6c36af24",
+    "windows": 3847,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_76C07F_2012.06.19.csv"
+  },
+  {
+    "name": "Refrigerator__dev_98C08A_2011.08.23.csv",
+    "group": "98C08A",
+    "sha256": "8c93f0bb393559b9a3f21cf801c1f2ea7cd30c835b2375820af8916713448390",
+    "windows": 16201,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_98C08A_2011.08.23.csv"
+  },
+  {
+    "name": "Refrigerator__dev_98C08A_2011.09.13.csv",
+    "group": "98C08A",
+    "sha256": "9d7765a504d09acf326042bacc05e5bde72826d4554a230d8eb33d16e083774e",
+    "windows": 15920,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_98C08A_2011.09.13.csv"
+  },
+  {
+    "name": "Refrigerator__dev_995DED_2012.05.07.csv",
+    "group": "995DED",
+    "sha256": "ca53f72ff7ebd6580a1a4f7fff7e57150cc698f296d9fdfc3d8878df5c833809",
+    "windows": 3857,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_995DED_2012.05.07.csv"
+  },
+  {
+    "name": "Refrigerator__dev_995DED_2012.05.08.csv",
+    "group": "995DED",
+    "sha256": "57fb99e8d22d81903500faa47ab8b6ef45fd193e07a38ff9b3d7cddb6ee5827f",
+    "windows": 2284,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_995DED_2012.05.08.csv"
+  },
+  {
+    "name": "Refrigerator__dev_B7BE29_2011.09.03.csv",
+    "group": "B7BE29",
+    "sha256": "69811896a7a46e29467643a324b5377d8c1bc6778252e0d117829f8fc59b1447",
+    "windows": 11345,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_B7BE29_2011.09.03.csv"
+  },
+  {
+    "name": "Refrigerator__dev_B7BE29_2011.09.04.csv",
+    "group": "B7BE29",
+    "sha256": "b09b41ebd0a2896c14ad93d3589e97adec105f068b7f142a31124884e3ce0bbb",
+    "windows": 11948,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_B7BE29_2011.09.04.csv"
+  },
+  {
+    "name": "Refrigerator__dev_B7E6F4_2012.01.21.csv",
+    "group": "B7E6F4",
+    "sha256": "18d3d6608c3758415c72d4105a43712f1f43bd00f4cf5dcde076459cc2731da0",
+    "windows": 3139,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_B7E6F4_2012.01.21.csv"
+  },
+  {
+    "name": "Refrigerator__dev_B7E6F4_2012.01.26.csv",
+    "group": "B7E6F4",
+    "sha256": "49aec2fdac97e5f309b4e8c99e6a78359d3c2687b702dd4462901f808b9a617a",
+    "windows": 2975,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_B7E6F4_2012.01.26.csv"
+  },
+  {
+    "name": "Refrigerator__dev_B83B9E_2012.02.05.csv",
+    "group": "B83B9E",
+    "sha256": "7d2fb0d19e7458b91ec69339c9125a7b9c84e76a009967e2e670e5d8d212a040",
+    "windows": 2366,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_B83B9E_2012.02.05.csv"
+  },
+  {
+    "name": "Refrigerator__dev_B83B9E_2012.02.14.csv",
+    "group": "B83B9E",
+    "sha256": "6d69bfaf3a154dca4187f61a7ef3ccbc1cf10243593c5cd86e78d1b681978097",
+    "windows": 2538,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_B83B9E_2012.02.14.csv"
+  },
+  {
+    "name": "Refrigerator__dev_D32131_2012.06.09.csv",
+    "group": "D32131",
+    "sha256": "7404f461594c5ddedd491d27a60623ae237fff25b0f16ed79639c501ff68464d",
+    "windows": 6399,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_D32131_2012.06.09.csv"
+  },
+  {
+    "name": "Refrigerator__dev_D32131_2012.06.12.csv",
+    "group": "D32131",
+    "sha256": "4195d425a220a4255bec00812c34c173ca11915af17428b0bbfc1d99ff83f300",
+    "windows": 7511,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_D32131_2012.06.12.csv"
+  },
+  {
+    "name": "Refrigerator__dev_D325D9_2012.06.18.csv",
+    "group": "D325D9",
+    "sha256": "f452ae23aece605b02115be1666afa9e0fa6c81ea959507ebc35cf397cd4fbd2",
+    "windows": 17117,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_D325D9_2012.06.18.csv"
+  },
+  {
+    "name": "Refrigerator__dev_D325D9_2012.06.19.csv",
+    "group": "D325D9",
+    "sha256": "735b3794111fab7fc401ffadcb4c5e9bebc867d3c90114a125591ac668c4695b",
+    "windows": 17172,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_D325D9_2012.06.19.csv"
+  },
+  {
+    "name": "Refrigerator__dev_D331DA_2011.12.20.csv",
+    "group": "D331DA",
+    "sha256": "2d9c491e7c39a1203fcc841375a7346ffc1fb55310f60616e74ceaaf302ef3f3",
+    "windows": 17227,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_D331DA_2011.12.20.csv"
+  },
+  {
+    "name": "Refrigerator__dev_D331DA_2012.01.09.csv",
+    "group": "D331DA",
+    "sha256": "fd175a3e897d75bde00a846aed2ca01d963d1d0f35d0bde4b08ccd2ab728cea0",
+    "windows": 17209,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/Refrigerator/dev_D331DA_2012.01.09.csv"
+  },
+  {
+    "name": "WaterKettle__dev_11F01E_2011.11.20.csv",
+    "group": "11F01E",
+    "sha256": "1f722b4a2daf8055eb38fcb6d282ed4a19280f241e4bfa3948ed76a47d5b39b7",
+    "windows": 62,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_11F01E_2011.11.20.csv"
+  },
+  {
+    "name": "WaterKettle__dev_11F01E_2011.11.21.csv",
+    "group": "11F01E",
+    "sha256": "a1fb361496bcd95af9928c9f9618a946399ef0a476a66b8e79b7e1de3bf9e538",
+    "windows": 31,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_11F01E_2011.11.21.csv"
+  },
+  {
+    "name": "WaterKettle__dev_599771_2011.09.01.csv",
+    "group": "599771",
+    "sha256": "75a43d36cf61d5eda0fcecbcacaf89c6c0637cbd3195cebd13d249cc76fa0f1a",
+    "windows": 102,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_599771_2011.09.01.csv"
+  },
+  {
+    "name": "WaterKettle__dev_599771_2011.09.13.csv",
+    "group": "599771",
+    "sha256": "e3a56c1737c4f60eda0eda26872ea7dda98e44d00baa6a99ab19184bdad44246",
+    "windows": 56,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_599771_2011.09.13.csv"
+  },
+  {
+    "name": "WaterKettle__dev_5AE2CA_2012.02.05.csv",
+    "group": "5AE2CA",
+    "sha256": "945bee089a37db7cba8146ff9c4ba8997c8f942e1108f1deaeca941af8534b44",
+    "windows": 90,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_5AE2CA_2012.02.05.csv"
+  },
+  {
+    "name": "WaterKettle__dev_5AE2CA_2012.02.07.csv",
+    "group": "5AE2CA",
+    "sha256": "65c4205df93c612400d6d8da6ae78e91270bd03f6bab764cfeeea093bb21215b",
+    "windows": 43,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_5AE2CA_2012.02.07.csv"
+  },
+  {
+    "name": "WaterKettle__dev_B7E43D_2011.12.21.csv",
+    "group": "B7E43D",
+    "sha256": "de04a876b18cd0752c694a0c7592e6c20d64dc291af6a5a08d108cd97f8ec039",
+    "windows": 48,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_B7E43D_2011.12.21.csv"
+  },
+  {
+    "name": "WaterKettle__dev_B7E43D_2012.01.09.csv",
+    "group": "B7E43D",
+    "sha256": "b28a2495f31fe8d46141a3c2cbfe26ee3529e63391d2cbca321127efe0b63801",
+    "windows": 0,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_B7E43D_2012.01.09.csv"
+  },
+  {
+    "name": "WaterKettle__dev_B80E47_2012.01.11.csv",
+    "group": "B80E47",
+    "sha256": "e796512a81bb320d727cd169d96c3bb94a6a6d90a3e9eb73bd726d7969ff0e55",
+    "windows": 150,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_B80E47_2012.01.11.csv"
+  },
+  {
+    "name": "WaterKettle__dev_B80E47_2012.01.21.csv",
+    "group": "B80E47",
+    "sha256": "fc13651de92631b1944a9e8739049b3256f77297c143ef247e82178d180941bc",
+    "windows": 40,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_B80E47_2012.01.21.csv"
+  },
+  {
+    "name": "WaterKettle__dev_B81D04_2011.11.19.csv",
+    "group": "B81D04",
+    "sha256": "9686bf20c9ff85844415bac5a2a062297e25815e36a30c474ef880a153aea7f1",
+    "windows": 82,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_B81D04_2011.11.19.csv"
+  },
+  {
+    "name": "WaterKettle__dev_B81D04_2011.11.20.csv",
+    "group": "B81D04",
+    "sha256": "5e6febd0ba46be953993043ec33d4962418e5f5b1a94e8460ab6d242d68c5194",
+    "windows": 184,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_B81D04_2011.11.20.csv"
+  },
+  {
+    "name": "WaterKettle__dev_D330A3_2012.01.25.csv",
+    "group": "D330A3",
+    "sha256": "c579e97e34346ee79736a7f4f7405e4c916f56f65492babb75a778266670dc9d",
+    "windows": 36,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_D330A3_2012.01.25.csv"
+  },
+  {
+    "name": "WaterKettle__dev_D330A3_2012.01.26.csv",
+    "group": "D330A3",
+    "sha256": "6da5a5f93fbd0d37953be088af05cd7a62a7c5cb5585201ce96e5a0c088a6c7a",
+    "windows": 9,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_D330A3_2012.01.26.csv"
+  },
+  {
+    "name": "WaterKettle__dev_D33E1F_2012.06.07.csv",
+    "group": "D33E1F",
+    "sha256": "d5da2a0784e0d2ebab9314fadab5d3550b0187a61e528d1d29286a74201d2d27",
+    "windows": 158,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_D33E1F_2012.06.07.csv"
+  },
+  {
+    "name": "WaterKettle__dev_D33E1F_2012.06.27.csv",
+    "group": "D33E1F",
+    "sha256": "4da76a86397ed268308c813f04c03f68f3c58b6e92a2c1b767b5df5596a7b47e",
+    "windows": 100,
+    "url": "https://raw.githubusercontent.com/areinhardt/tracebase/master/complete/WaterKettle/dev_D33E1F_2012.06.27.csv"
+  },
+  {
+    "name": "00_20161112_04_rice-cooker.parquet.gzip",
+    "group": "house00",
+    "sha256": "391f2603d6ad0b582a99e78e2f7b7083d5bb997b9371667541831fde47bc8937",
+    "windows": 574,
+    "url": "https://ndownloader.figshare.com/files/15142076",
+    "doi": "10.6084/m9.figshare.8123522.v1",
+    "member": "00/20161112/04_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "01_20161109_02_rice-cooker.parquet.gzip",
+    "group": "house01",
+    "sha256": "55aee10ff8f5a931bbd84e415b7ff9d1be968a121f9919d8e6fca71ade62c5fb",
+    "windows": 16721,
+    "url": "https://ndownloader.figshare.com/files/15142079",
+    "doi": "10.6084/m9.figshare.8123525.v1",
+    "member": "01/20161109/02_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "01_20170101_02_rice-cooker.parquet.gzip",
+    "group": "house01",
+    "sha256": "d906952f7d4e0ebc097f1cf405751e2f38bd1687ee7b5ba319ef96d407f217d0",
+    "windows": 16593,
+    "url": "https://ndownloader.figshare.com/files/15142079",
+    "doi": "10.6084/m9.figshare.8123525.v1",
+    "member": "01/20170101/02_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "02_20161006_02_rice-cooker.parquet.gzip",
+    "group": "house02",
+    "sha256": "1ac1a44cf60f8b2c6f433e221e91a073ec595444bba9c8da4f69cff404910ec8",
+    "windows": 17115,
+    "url": "https://ndownloader.figshare.com/files/15142082",
+    "doi": "10.6084/m9.figshare.8123528.v1",
+    "member": "02/20161006/02_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "04_20161105_01_rice-cooker.parquet.gzip",
+    "group": "house04",
+    "sha256": "66ae2ee2be9da95231fa749ea773078a27b278a9e3fd5870748fe7f7dd14d8c8",
+    "windows": 17112,
+    "url": "https://ndownloader.figshare.com/files/15142091",
+    "doi": "10.6084/m9.figshare.8123537.v1",
+    "member": "04/20161105/01_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "05_20160929_04_rice-cooker.parquet.gzip",
+    "group": "house05",
+    "sha256": "21193ce3d9f460971f9bda368d584ab30625903cb953cdb44d550622f4b34bd8",
+    "windows": 17120,
+    "url": "https://ndownloader.figshare.com/files/15142097",
+    "doi": "10.6084/m9.figshare.8123543.v1",
+    "member": "05/20160929/04_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "05_20161001_04_rice-cooker.parquet.gzip",
+    "group": "house05",
+    "sha256": "c954f585ff7d064cab73a25a380c90db4c722a699047c257f635d313d2bc875d",
+    "windows": 17114,
+    "url": "https://ndownloader.figshare.com/files/15142097",
+    "doi": "10.6084/m9.figshare.8123543.v1",
+    "member": "05/20161001/04_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "11_20170411_01_rice-cooker.parquet.gzip",
+    "group": "house11",
+    "sha256": "7b22cf9a94d69f074823323c2837f4dedad16997e462890225faa63cf21b0efa",
+    "windows": 6103,
+    "url": "https://ndownloader.figshare.com/files/15142130",
+    "doi": "10.6084/m9.figshare.8123558.v1",
+    "member": "11/20170411/01_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "11_20170426_01_rice-cooker.parquet.gzip",
+    "group": "house11",
+    "sha256": "d17f6ce2e5608a10fbb2ea6b8aa4ed600e6962fad71f7da408fdfcb090d5e0bd",
+    "windows": 4296,
+    "url": "https://ndownloader.figshare.com/files/15142130",
+    "doi": "10.6084/m9.figshare.8123558.v1",
+    "member": "11/20170426/01_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "12_20161217_03_rice-cooker.parquet.gzip",
+    "group": "house12",
+    "sha256": "141c6fdd656ab0b67fb87e90e63848e2d8deba65be497758cebdc7056771a858",
+    "windows": 2921,
+    "url": "https://ndownloader.figshare.com/files/15142127",
+    "doi": "10.6084/m9.figshare.8123555.v1",
+    "member": "12/20161217/03_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "12_20170104_03_rice-cooker.parquet.gzip",
+    "group": "house12",
+    "sha256": "03e108840fdd69ab042e10f1c44ee069a403b2f16ad3d30c9d0b7d7ea7060d88",
+    "windows": 6389,
+    "url": "https://ndownloader.figshare.com/files/15142127",
+    "doi": "10.6084/m9.figshare.8123555.v1",
+    "member": "12/20170104/03_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "13_20170129_02_rice-cooker.parquet.gzip",
+    "group": "house13",
+    "sha256": "c99f9f00f2e62b75f185990514f53efad0c14948c17d2a1697dd2e0c0bbd219c",
+    "windows": 16435,
+    "url": "https://ndownloader.figshare.com/files/15142133",
+    "doi": "10.6084/m9.figshare.8123567.v1",
+    "member": "13/20170129/02_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "20_20170403_02_rice-cooker.parquet.gzip",
+    "group": "house20",
+    "sha256": "76d8361db4d5262d45c4803d2fd38ffa0c89a554608220164eceb485ce8625e6",
+    "windows": 380,
+    "url": "https://ndownloader.figshare.com/files/15142199",
+    "doi": "10.6084/m9.figshare.8123615.v1",
+    "member": "20/20170403/02_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "20_20170427_02_rice-cooker.parquet.gzip",
+    "group": "house20",
+    "sha256": "00329c8dd140a2efbda53b13abf726e492747b9ca5d40709bf2261c7a4c9de52",
+    "windows": 297,
+    "url": "https://ndownloader.figshare.com/files/15142199",
+    "doi": "10.6084/m9.figshare.8123615.v1",
+    "member": "20/20170427/02_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "21_20161225_04_rice-cooker.parquet.gzip",
+    "group": "house21",
+    "sha256": "86008fadf0dcb2ea801092c3717b40d951b707744c912294b1e7dedbab854376",
+    "windows": 3209,
+    "url": "https://ndownloader.figshare.com/files/15142145",
+    "doi": "10.6084/m9.figshare.8123573.v1",
+    "member": "21/20161225/04_rice-cooker.parquet.gzip"
+  },
+  {
+    "name": "21_20170106_04_rice-cooker.parquet.gzip",
+    "group": "house21",
+    "sha256": "afb1a221e62e902bc0ab4d288362bd641c89bd7c05b500f1148f92b4256ba1e0",
+    "windows": 6817,
+    "url": "https://ndownloader.figshare.com/files/15142145",
+    "doi": "10.6084/m9.figshare.8123573.v1",
+    "member": "21/20170106/04_rice-cooker.parquet.gzip"
+  }
+]

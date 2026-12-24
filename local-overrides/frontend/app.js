@@ -1802,7 +1802,7 @@ function renderAppliance(){
        (d.learning?'Đang chờ 3 mẫu ổn định để lưu trên ESP32.':'Đã lưu mẫu. Tắt relay để kết thúc phiên.') :
        'Đã chọn, relay OFF. Lựa chọn hết hạn sau 2 phút nếu chưa bật.') :
     d.relay_on ? 'Tắt relay trước khi chọn tải khác.' :
-    'Áp dụng không bật relay. Mẫu đã lưu chỉ gợi ý tên, cần chọn lại để dùng ngưỡng này.');
+    'Áp dụng không bật relay. ESP32 ưu tiên mẫu đã lưu khi tự nhận diện.');
 }
 for(const b of applianceButtons) b.onclick=()=>{
   applianceChoice=b.dataset.appliance;
@@ -1865,7 +1865,11 @@ function renderAI() {
   modeBtn.textContent=auto ? 'Tự động · Chuyển về thủ công' : 'Bật tự động theo tải';
   const levels=d.lamp_limit_w && d.fan_limit_w ?
     'Đèn '+d.lamp_limit_w+' W · Quạt '+d.fan_limit_w+' W' : 'Chờ thông số từ firmware mới';
-  const guide=auto ? 'Tự động · '+levels+'. Khi chưa rõ tải dùng '+Math.min(d.manual_w,25)+' W.' :
+  const rfName=applianceNames[d.load_kind];
+  const rfNote=d.rf_version && auto ? (rfName && fresh && d.relay_on && d.pzem_status==='ok'
+    ? (d.rf_score ? 'AI dự đoán ' : 'Mẫu đã lưu · ')+rfName+' · '+d.limit_w+' W. '
+    : 'Tự nhận diện 6 loại gia dụng. ')+'Ngưỡng tham khảo cộng 50 W, tối đa '+d.manual_w+' W cho 6 loại này. ' : '';
+  const guide=auto ? rfNote + 'Tự động · '+levels+'. Khi chưa rõ tải dùng '+Math.min(d.manual_w,25)+' W.' :
     'Thủ công. Nếu bật tự động, ngưỡng sau nhận diện sẽ là '+levels+'.';
   setText('modeNote',d.selected_kind ? 'Ngưỡng theo tải đã chọn · '+d.limit_w+' W.' : !supported ? 'Chọn ổ thật và chờ kết nối.' : !modeSupported ? 'Cần nạp firmware nhận diện tải.' :
     guide + (d.relay_on || d.auto_trip_latched ? ' Chỉ đổi chế độ khi relay OFF và không bị khóa.' : ' Đổi tải khi relay OFF.'));

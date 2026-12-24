@@ -24,8 +24,8 @@ python build_esp32.py
 1. Trong Thonny chọn MicroPython (ESP32) và đúng cổng USB của bo.
 2. Chép `config.py`, `mqtt_simple.py`, `mqtt_flespi_ca.der`, `pzem004t.py`
    và `display.py` vào thư mục gốc trên ESP32 nếu nạp lần đầu.
-3. Mở thư mục `thonny` trên máy và chép **hai tệp bên trong** vào
-   thư mục gốc trên bo, `energyos.mpy` trước rồi `main.py` sau.
+3. Mở thư mục `thonny` trên máy và chép **ba tệp bên trong** vào
+   thư mục gốc trên bo, `rf1.bin` và `energyos.mpy` trước rồi `main.py` sau.
 4. Khởi động lại bo. Kiểm tra log `Clock synchronized` và
    `MQTT connected to mqtt.flespi.io:8883`.
 

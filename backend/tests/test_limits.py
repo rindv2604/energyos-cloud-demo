@@ -11,9 +11,9 @@ def controller(tmp_path):
     # Run the production functions without importing the board drivers.
     tree = ast.parse((Path(__file__).parents[2]/"firmware/micropython/main.py").read_text("utf8"))
     constants = [n for n in tree.body if isinstance(n,ast.Assign) and
-                 getattr(n.targets[0],"id",None) in ("MARGIN_W","LAMP_LIMIT_W","FAN_LIMIT_W","APPLIANCES")]
+                 getattr(n.targets[0],"id",None) in ("MARGIN_W","LAMP_LIMIT_W","FAN_LIMIT_W","APPLIANCES","RF_LABELS","RF_REFERENCE","rf_window")]
     tree.body = constants + [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in
-                 ("read_profiles","choose_profile","observe_profile","clear_profile","match_load","track_load","enforce_safety","reset_count","configure_limit","set_relay",
+                 ("rf_predict","rf_observe","read_profiles","choose_profile","observe_profile","clear_profile","match_load","track_load","enforce_safety","reset_count","configure_limit","set_relay",
                   "reset_ready","reset_protection","on_command")]
     import os
     clock = SimpleNamespace(ticks_ms=lambda: clock.now, ticks_diff=lambda a,b:a-b, now=0)
@@ -24,6 +24,7 @@ def controller(tmp_path):
               limit_file=str(tmp_path/"limit"), auto_trip_latched=False,
               publish_auto_trip_alert=Mock(), publish_state=Mock(), show_alert=Mock())
     exec(compile(tree,"controller","exec"),fw)
+    fw["RF_FILE"]=str(Path(__file__).parents[2]/"firmware/micropython/rf1.bin")
     fw["clear_profile"]()
     fw["reset_count"]()
     return fw
@@ -280,7 +281,7 @@ def test_household_profiles(tmp_path):
     for i in range(3):
         loaded['time'].now+=5000
         loaded['track_load'](52,52/230,1,230)
-    assert loaded['load_kind']=='laptop' and loaded['limit_w']==25
+    assert loaded['load_kind']=='laptop' and loaded['limit_w']==115
     loaded['set_relay'](False)
     assert loaded['choose_profile']('desktop',450)
     loaded['time'].now+=121000
@@ -318,3 +319,40 @@ def test_household_api(system,monkeypatch):
     db.update_device_state(device,dict(status,selected_kind='laptop',relay_on=True),now)
     assert client.post(url,json=command).status_code==409
     assert client.get('/api/ai/info').json()['load_kind']=='laptop'
+
+
+def test_household_rf(tmp_path):
+    # Smoke vectors, not a validation set. Cross-validation is in ai/household.
+    for kind, values, limit in [
+        ("phone_charger",[4,4,4,2,2],56),
+        ("laptop",[19,30,17,19,21],85),
+        ("desktop",[124,102,156,136,136],183),
+        ("kettle",[1808,1793,1789,1791,1789],900),
+        ("fridge",[75,73,73,73,73],186),
+        ("rice_cooker",[976,975,974,974,976],900),
+        ("",[2]*5,25),
+    ]:
+        fw=controller(tmp_path)
+        fw["auto_limit"]=True
+        fw["clear_profile"]()
+        for i,w in enumerate(values):
+            assert fw["limit_w"]==25 and not fw["load_kind"]
+            fw["time"].now+=5000
+            fw["track_load"](w,w/230,1,230)
+        assert fw["load_kind"]==kind and fw["limit_w"]==limit
+        assert fw["relay_on"]
+        fw["set_relay"](False)
+        assert not fw["rf_window"] and not fw["load_kind"] and not fw["rf_score"]
+
+
+def test_rf_cannot_bypass_trip(tmp_path):
+    for auto in [True,False]:
+        fw=controller(tmp_path)
+        fw.update(auto_limit=auto,manual_w=50)
+        fw["clear_profile"]()
+        for i in range(10):
+            fw["time"].now+=5000
+            fw["track_load"](1800,1800/230,1,230)
+            assert fw["limit_w"]<=50
+            fw["enforce_safety"](1800,1800/230)
+        assert fw["auto_trip_latched"] and not fw["relay_on"]

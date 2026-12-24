@@ -1,7 +1,7 @@
 """EnergyOS ESP32 Meter firmware for MicroPython.
 
 For Flespi TLS on the ESP32, run build_esp32.py on the PC. Upload the
-generated launcher and energyos.mpy as described in README.md.
+generated launcher, rf1.bin and energyos.mpy as described in README.md.
 """
 
 import json
@@ -77,6 +77,13 @@ candidate_min = candidate_max = 0
 
 
 APPLIANCES = ("phone_charger", "laptop", "kettle", "desktop", "rice_cooker", "fridge")
+# BEGIN HOUSEHOLD RF
+RF_LABELS = ('phone_charger', 'laptop', 'desktop', 'kettle', 'fridge', 'rice_cooker')
+RF_REFERENCE = (6, 35, 133, 2646, 136, 1409)
+RF_FILE = 'rf1.bin'
+# END HOUSEHOLD RF
+rf_window = []
+rf_score = 0
 profile_file = "appliance_samples.json"
 selected_kind = ""
 selected_w = 0
@@ -151,6 +158,9 @@ def observe_profile(w, amps, pf, volts):
 
 def clear_profile():
     global load_kind, candidate_kind, candidate_count, load_samples, load_tick, limit_w
+    global rf_score
+    rf_score = 0
+    rf_window.clear()
     window.clear()
     load_kind = selected_kind
     candidate_kind = ""
@@ -183,6 +193,53 @@ def match_load(w, amps, pf, volts):
     return matched
 
 
+def rf_predict(samples):
+    avg = sum(samples) / 5
+    low, high = min(samples), max(samples)
+    span = high - low
+    delta = sum(abs(samples[i]-samples[i-1]) for i in range(1,5)) / 4
+    features = (avg, low, high, span, delta, samples[-1]-samples[0], span/avg, delta/avg)
+    votes = [0]*6
+    import struct
+    import gc
+    gc.collect()
+    with open(RF_FILE, 'rb') as f:
+        for _ in range(7):
+            length = f.read(1)[0] * 7
+            tree = f.read(length)
+            offset = 0
+            while tree[offset] != 255:
+                feature, split, left, right = struct.unpack_from('<BfBB', tree, offset)
+                offset = 7 * (left if features[feature] <= split else right)
+            for i in range(6):
+                votes[i] += tree[offset+1+i]
+            del tree
+    best = votes.index(max(votes))
+    score = votes[best] // 7
+    return (RF_LABELS[best] if score >= 80 else "", score, RF_REFERENCE[best])
+
+
+def rf_observe(w, amps, pf, volts):
+    global rf_score, load_kind, limit_w
+    if not (1 <= w <= HARD_W and 0 < amps <= HARD_A and 0 < pf <= 1
+            and volts > 0 and abs(volts*amps*pf-w) <= max(1, w*.08)):
+        rf_window.clear()
+        return
+    rf_window.append(int(w+.5))
+    if len(rf_window) != 5:
+        return
+    try:
+        kind, rf_score, ref = rf_predict(rf_window)
+    except Exception as exc:
+        print("RF unavailable:", exc)
+        return
+    if kind:
+        load_kind = kind
+        if auto_limit:
+            # Training P95 is a reference only. Never exceed the site setting.
+            limit_w = min(manual_w, int(HARD_W), ref + MARGIN_W)
+
+
 def track_load(w, amps, pf, volts):
     global candidate_kind, candidate_count, load_samples, load_tick, load_kind, limit_w
     global candidate_min, candidate_max
@@ -197,11 +254,13 @@ def track_load(w, amps, pf, volts):
         return
     now = time.ticks_ms()
     if load_tick is not None and not 4500 <= time.ticks_diff(now, load_tick) <= 6500:
-        candidate_count = 0
+        candidate_count = load_samples = 0
+        rf_window.clear()
     load_tick = now
     load_samples += 1
     kind = match_load(w, amps, pf, volts)
     if not kind:
+        rf_observe(w, amps, pf, volts)
         candidate_count = 0
         return
     if (not candidate_count or kind != candidate_kind
@@ -212,8 +271,12 @@ def track_load(w, amps, pf, volts):
     candidate_min = min(candidate_min, w)
     candidate_max = max(candidate_max, w)
     candidate_count += 1
+    if candidate_count < 3:
+        rf_observe(w, amps, pf, volts)
     if candidate_count == 3:
         load_kind = kind
+        if auto_limit and kind in learned:
+            limit_w = min(manual_w, int(HARD_W), learned[kind][0] + MARGIN_W)
         if auto_limit and kind in ("light","fan"):
             limit_w = min(int(HARD_W), FAN_LIMIT_W if kind == "fan" else LAMP_LIMIT_W)
 
@@ -388,6 +451,7 @@ def publish_state():
         "selected_kind": selected_kind, "selected_w": selected_w, "learning": learning,
         "profiles": {key: learned[key][0] for key in learned},
         "lamp_limit_w": LAMP_LIMIT_W, "fan_limit_w": FAN_LIMIT_W,
+        "rf_version": 1, "rf_score": rf_score,
         "auto_limit": auto_limit, "manual_w": manual_w, "load_kind": load_kind,
         "limit_w": limit_w, "hard_w": HARD_W, "hard_a": HARD_A,
         "over_count": over_count, "trip_reason": trip_message,
@@ -711,6 +775,8 @@ def connect_mqtt():
                                MQTT_USERNAME or None, MQTT_PASSWORD or None,
                                tls_ca=ca)
         candidate.set_callback(mqtt_callback)
+        import gc
+        gc.collect()
         candidate.connect()
         candidate.subscribe(mqtt_topic("command"), qos=1)
         candidate.subscribe(mqtt_topic("measurement_ack"), qos=1)

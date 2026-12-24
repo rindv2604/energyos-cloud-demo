@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=appliances-1">
+  <link rel="stylesheet" href="/static/style.css?v=household-rf1">
 </head>
 <body>
   <div class="app-shell">
@@ -69,8 +69,8 @@
             <button class="outline-btn" type="button" id="toggleAutoLimit" aria-pressed="false" disabled>Tự động theo tải</button>
             <p id="modeNote" role="status">Đang kiểm tra ESP32…</p>
           </div>
-          <div class="mode-box" id="applianceBox">
-            <b>Chọn tải cho lần bật tiếp theo</b>
+          <details class="mode-box" id="applianceBox">
+            <summary style="cursor:pointer">Hiệu chỉnh theo nhãn thiết bị (tùy chọn)</summary>
             <div id="applianceOptions" role="group" aria-label="Thiết bị gia dụng">
               <button type="button" class="outline-btn" data-appliance="phone_charger" aria-pressed="false">Sạc điện thoại</button>
               <button type="button" class="outline-btn" data-appliance="laptop" aria-pressed="false">Laptop</button>
@@ -89,7 +89,7 @@
             </div>
             <p id="applianceStatus" role="status"></p>
             <p>Chỉ chọn một tải. Kiểm tra định mức của toàn bộ ổ và dòng khởi động trước khi dùng. Ngưỡng phần mềm không xác nhận khả năng chịu tải.</p>
-          </div>
+          </details>
           <div class="watt-row"><label for="limitNumber">Công suất tối đa</label><span><input type="number" id="limitNumber" min="1" step="1" inputmode="numeric" disabled> W</span></div>
           <input aria-label="Ngưỡng công suất (W)" id="limitRange" type="range" min="1" step="1" disabled>
           <p id="limitStatus" role="status">Đang chờ ESP32…</p>
@@ -98,7 +98,7 @@
           <div class="limit-actions"><button type="button" class="outline-btn" id="saveLimit" disabled>Lưu ngưỡng</button><button type="button" class="outline-btn" id="allowAlerts">Bật thông báo</button></div>
           <p id="notifyHelp">Nhận thông báo tự ngắt khi trang đang mở và có kết nối.</p>
           <div class="load-info"><div class="section-kicker">AI · NHẬN DIỆN TẢI</div><strong id="loadGuess">Đang chờ số đo</strong>
-          <p>Ước đoán từ 3 mẫu công suất, dòng và hệ số công suất. Mẫu thực gồm đèn 18 W và quạt Senko số 1. Dải gần 47 W là ước đoán. Chỉ dùng một tải mỗi lần.</p></div>
+          <p>ESP32 ưu tiên đèn, quạt và mẫu đã lưu. Với 6 loại gia dụng, AI thử nhận diện sau 5 mẫu cách nhau 5 giây. Chỉ dùng một tải mỗi lần. Có thể nhầm khi thiết bị ở chế độ chờ. Dữ liệu huấn luyện từ tracebase (ODbL) và ENERTALK.</p></div>
           <div class="load-info"><div id="futureMonth" class="section-kicker">DỰ BÁO THÁNG TỚI</div><strong id="futureEnergy">—</strong><p id="futureCost"></p></div>
         </article>
         <article id="manual-control" class="panel control-panel"><div class="panel-heading"><div><span class="section-kicker">SOCKET CONTROL</span><h2>Điều khiển tải</h2></div><span class="lock-badge">⌑ Bảo vệ</span></div><div class="control-device"><div class="device-avatar">02</div><div class="control-device-copy"><b id="controlDeviceName">ESP32 Meter · một bo</b><span id="controlConnection">Offline / chưa xác nhận</span></div></div><div class="manual-relay-row"><span>Trạng thái relay đã xác nhận</span><strong id="manualRelayBadge" class="manual-relay-badge">Chưa xác nhận</strong></div><div class="control-buttons"><button id="onBtn" class="control-btn on" type="button" disabled><span class="relay-button-icon" aria-hidden="true"></span><span class="btn-label">Bật tải</span></button><button id="offBtn" class="control-btn off" type="button" disabled><span class="relay-button-icon" aria-hidden="true"></span><span class="btn-label">Tắt tải</span></button></div>
@@ -352,6 +352,6 @@
     </section>
   </div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=appliances-1"></script>
+  <script src="/static/app.js?v=household-rf1"></script>
 </body>
 </html>
