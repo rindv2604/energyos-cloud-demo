@@ -164,6 +164,20 @@ def vietnamese_speech(text: str = Query(min_length=1, max_length=180)) -> Respon
     return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=300"})
 
 
+@app.get("/api/demo/ceiling")
+def demo_ceiling_status():
+    if demo_meter is None:
+        raise HTTPException(404, "Thiết bị mô phỏng chưa bật")
+    return demo_meter.ceiling_status()
+
+
+@app.post("/api/demo/ceiling")
+def run_demo_ceiling(value: int = Query(..., ge=1, le=2500)):
+    if demo_meter is None:
+        raise HTTPException(404, "Thiết bị mô phỏng chưa bật")
+    return demo_meter.ceiling_status(value)
+
+
 @app.get("/api/ai/info")
 def ai_info(device_id: str = Query(""), price: float = Query(2500, ge=0, le=100000000)):
     meter = device_id or "esp32-meter-02"

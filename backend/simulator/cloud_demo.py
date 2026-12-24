@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import logging
 from datetime import datetime, timedelta, timezone
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 from time import monotonic
 
 from backend.app.mqtt import BackendIngestor
@@ -17,6 +17,32 @@ class CloudDemoMeter(LiveMqttMeter):
     def __init__(self, ingestor: BackendIngestor) -> None:
         super().__init__("localhost", 1883, "esp32-meter-sim-02", 5, "realistic", 75, 2500, 12, 10)
         self.ingestor = ingestor
+        self.ceiling_lock = Lock()
+        self.ceiling = 300
+        self.over_count = 0
+
+    def ceiling_status(self, value=None):
+        with self.ceiling_lock:
+            if value is not None:
+                self.ceiling = value
+                self.over_count = 0
+                self.relay_on = True
+                self.auto_trip_latched = False
+                self.over_since = None
+            return {"ceiling_w": self.ceiling, "limit_w": min(300, self.ceiling),
+                    "over_count": self.over_count, "relay_on": self.relay_on,
+                    "tripped": self.auto_trip_latched}
+
+    def profile_values(self, elapsed):
+        voltage, current, power, startup = super().profile_values(elapsed)
+        if self.relay_on:
+            self.over_count = self.over_count + 1 if power > min(300, self.ceiling) else 0
+            if self.over_count >= 10:
+                self.relay_on = False
+                self.auto_trip_latched = True
+                self.publish_state()
+        return voltage, current, power, startup
+
         self.stop_event = Event()
         self.worker = Thread(target=self.run_demo, name="energyos-demo-meter", daemon=True)
 
@@ -27,7 +53,8 @@ class CloudDemoMeter(LiveMqttMeter):
         self.start_monotonic = monotonic()
         while not self.stop_event.is_set():
             try:
-                self.sample_once()
+                with self.ceiling_lock:
+                    self.sample_once()
             except Exception:
                 log.exception("Could not save cloud demo measurement")
             self.stop_event.wait(self.interval)

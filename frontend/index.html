@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=forecast-demo1">
+  <link rel="stylesheet" href="/static/style.css?v=demo-ceiling1">
 </head>
 <body>
   <div class="app-shell">
@@ -65,6 +65,13 @@
         <article id="ai" class="panel limits-panel">
           <div class="section-kicker">BẢO VỆ TẢI · ESP32</div>
           <h2>Ngưỡng tự ngắt</h2>
+          <form id="demoCeiling" class="mode-box" hidden>
+            <label for="demoCeilingWatts">Mức trần tự động mô phỏng (W)</label>
+            <input id="demoCeilingWatts" type="number" min="1" max="2500" value="200" required>
+            <button class="outline-btn" type="submit">Lưu và chạy thử</button>
+            <p>Tải tham khảo 250 W, cộng 50 W và giới hạn theo mức trần bạn nhập.</p>
+            <p id="demoCeilingStatus" role="status"></p>
+          </form>
           <div class="mode-box">
             <button class="outline-btn" type="button" id="toggleAutoLimit" aria-pressed="false" disabled>Tự động theo tải</button>
             <p id="modeNote" role="status">Đang kiểm tra ESP32…</p>
@@ -366,6 +373,6 @@
       </footer>
     </form>
   </dialog>
-  <script src="/static/app.js?v=forecast-demo1"></script>
+  <script src="/static/app.js?v=demo-ceiling1"></script>
 </body>
 </html>

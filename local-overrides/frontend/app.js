@@ -1834,7 +1834,26 @@ async function applyProfile(profile,rated_w){
 }
 $('applyAppliance').onclick=()=>applyProfile(applianceChoice,Number($('ratedWatts').value));
 $('clearAppliance').onclick=()=>applyProfile('',0);
+async function readDemoCeiling(value) {
+  const endpoint = '/api/demo/ceiling';
+  const response = value === undefined
+    ? await fetch(endpoint, {cache:'no-store'})
+    : await fetch(endpoint + '?value=' + encodeURIComponent(value), {method:'POST'});
+  if (!response.ok) throw Error('Không kết nối được với thiết bị mô phỏng.');
+  const d = await response.json();
+  setText('demoCeilingStatus', 'Trần ' + d.ceiling_w + ' W · Ngưỡng áp dụng ' + d.limit_w + ' W · ' +
+    (d.tripped ? 'Relay OFF · Đã tự ngắt' : 'Relay ON') + ' · ' + d.over_count + '/10 mẫu vượt ngưỡng');
+}
+$('demoCeiling').onsubmit = async event => {
+  event.preventDefault();
+  try { await readDemoCeiling(Number($('demoCeilingWatts').value)); }
+  catch (error) { setText('demoCeilingStatus', error.message); }
+};
 function renderAI() {
+  const simSelected = currentDevice() === 'esp32-meter-sim-02';
+  $('demoCeiling').hidden = !simSelected;
+  if (simSelected) readDemoCeiling().catch(error => setText('demoCeilingStatus', error.message));
+
   renderAppliance();
   renderTrip();
   const info = state.aiInfo, f = info?.forecast;
