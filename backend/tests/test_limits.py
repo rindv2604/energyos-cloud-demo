@@ -367,11 +367,16 @@ def test_broker_reconnect_does_not_interrupt_trip(tmp_path):
               wifi=Mock(), last_mqtt_attempt=-5000)
     fw["clear_profile"]()
     for expected in range(1, 6):
-        fw["connect_mqtt"]()
-        fw["wifi"].isconnected.assert_not_called()
         fw["time"].now += 5000
         fw["enforce_safety"](100, 0.5)
         if expected < 5:
+            fw["connect_mqtt"]()
+            fw["wifi"].isconnected.assert_not_called()
             assert fw["relay_on"] and fw["over_count"] == expected
     assert fw["auto_trip_latched"] and not fw["relay_on"]
     assert "5 mau" in fw["trip_message"]
+
+    fw.update(relay_on=True, over_count=0)
+    fw["wifi"].isconnected.return_value = False
+    fw["connect_mqtt"]()
+    fw["wifi"].isconnected.assert_called_once()

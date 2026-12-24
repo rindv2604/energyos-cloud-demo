@@ -763,7 +763,7 @@ def disconnect_mqtt(reason="unknown"):
 def connect_mqtt():
     global client, mqtt_online, last_mqtt_attempt, last_mqtt_ping
     # DNS, TLS and subscription setup can block the measurement loop.
-    if relay_on or not wifi.isconnected():
+    if (relay_on and over_count) or not wifi.isconnected():
         return
     # Do not create a second client every retry interval while the current
     # session is healthy.  Reconnecting with the same MQTT client ID makes
@@ -1066,7 +1066,7 @@ def main():
             read_and_publish()
         if not wifi.isconnected():
             disconnect_mqtt("wifi_lost")
-            if not relay_on:
+            if not relay_on or not over_count:
                 connect_wifi()
         else:
             connect_mqtt()
