@@ -1845,7 +1845,7 @@ function renderAI() {
     !supported ? 'Chờ ESP32 kết nối với firmware hỗ trợ đặt ngưỡng.' :
     !fresh ? 'Mất kết nối · Lần cuối '+d.limit_w+' W' :
     limitPending ? 'Chờ ESP32 xác nhận…' : d.auto_trip_latched ? 'Đã khóa relay · '+d.trip_reason :
-    'Đang áp dụng '+d.limit_w+' W · '+d.over_count+'/10 mẫu vượt ngưỡng');
+    'Đang áp dụng '+d.limit_w+' W · '+d.over_count+'/'+(d.trip_samples ?? 10)+' mẫu vượt ngưỡng');
   setText('hardLimits', supported ? 'Giới hạn firmware '+d.hard_w+' W hoặc '+d.hard_a+' A. Vượt một trong hai sẽ ngắt ngay ở mẫu đo đó. Đây không phải định mức an toàn của toàn bộ ổ.' : '');
 }
 for (const id of ['limitRange','limitNumber']) $(id).addEventListener('input', e=>{

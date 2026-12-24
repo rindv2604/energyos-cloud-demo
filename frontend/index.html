@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=recognized-cap1">
+  <link rel="stylesheet" href="/static/style.css?v=trip-samples1">
 </head>
 <body>
   <div class="app-shell">
@@ -79,7 +79,7 @@
           <div class="watt-row"><label id="limitFieldLabel" for="limitNumber">Ngưỡng thủ công</label><span><input type="number" id="limitNumber" min="1" step="1" inputmode="numeric" disabled> W</span></div>
           <input aria-label="Ngưỡng công suất (W)" id="limitRange" type="range" min="1" step="1" disabled>
           <p id="capHint"></p><p id="limitStatus" role="status">Đang chờ ESP32…</p>
-          <p>Vượt ngưỡng 10 lần liên tiếp, mỗi lần cách 5 giây, ổ sẽ ngắt và khóa relay. Trở về ngưỡng hoặc thấp hơn sẽ đếm lại.</p>
+          <p>Vượt ngưỡng đủ số mẫu liên tiếp, mỗi mẫu cách 5 giây, ổ sẽ ngắt và khóa relay. Trở về ngưỡng hoặc thấp hơn sẽ đếm lại.</p>
           <p id="hardLimits"></p>
           <div class="limit-actions"><button type="button" class="outline-btn" id="saveLimit" disabled>Lưu ngưỡng</button><button type="button" class="outline-btn" id="allowAlerts">Bật thông báo</button></div>
           <p id="notifyHelp">Nhận thông báo tự ngắt khi trang đang mở và có kết nối.</p>
@@ -352,6 +352,6 @@
       </footer>
     </form>
   </dialog>
-  <script src="/static/app.js?v=recognized-cap1"></script>
+  <script src="/static/app.js?v=trip-samples1"></script>
 </body>
 </html>

@@ -466,7 +466,7 @@ def publish_state():
         "auto_cap_edit": True, "auto_cap_live": True, "auto_cap_startup": True, "rf_version": 1, "rf_score": rf_score,
         "auto_limit": auto_limit, "manual_w": manual_w, "load_kind": load_kind,
         "limit_w": limit_w, "hard_w": HARD_W, "hard_a": HARD_A,
-        "over_count": over_count, "trip_reason": trip_message,
+        "over_count": over_count, "trip_samples": 5, "trip_reason": trip_message,
         "connection": "mqtt",
         "simulation": False,
         "created_at": utc_iso(),
@@ -939,7 +939,7 @@ def enforce_safety(power, current):
                 reset_count()
         over_tick = now
         over_count += 1
-        if over_count < 10:
+        if over_count < 5:
             return
         trip_message = "Tu ngat: 10 mau vuot {} W, mau cuoi {} W".format(limit_w, power)
     else:

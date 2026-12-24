@@ -35,9 +35,9 @@ def test_trip(tmp_path):
     def sample(w, delta=5000):
         fw["time"].now += delta
         fw["enforce_safety"](w,4)
-    for _ in range(9):
+    for _ in range(4):
         sample(901)
-    assert fw["relay_on"] and fw["over_count"] == 9
+    assert fw["relay_on"] and fw["over_count"] == 4
     sample(900)
     assert fw["over_count"] == 0
     sample(901)
@@ -46,7 +46,7 @@ def test_trip(tmp_path):
     assert not fw["configure_limit"](3680)
     assert fw["configure_limit"](800) and fw["over_count"] == 0
     assert (tmp_path/"limit").read_text()=="800"
-    for _ in range(9):
+    for _ in range(4):
         sample(801)
     assert fw["relay_on"]
     sample(801)
@@ -221,8 +221,8 @@ def test_auto_profile(tmp_path):
     assert fw["limit_w"]==70 and fw["load_kind"]=="light"
     measure(70,.32,.95,10)
     assert fw["over_count"]==0
-    measure(71,.325,.95,9)
-    assert fw["limit_w"]==70 and fw["over_count"]==9
+    measure(71,.325,.95,4)
+    assert fw["limit_w"]==70 and fw["over_count"]==4
     measure(71,.325,.95,1)
     assert fw["auto_trip_latched"] and not fw["relay_on"]
 
@@ -246,11 +246,11 @@ def test_fan_limit_boundary(tmp_path):
     fw["set_relay"](False)
     assert fw["configure_limit"](97) and fw["configure_limit"](97,True)
     fw["set_relay"](True)
-    for w in [47]*3+[97]*10+[98]*9:
+    for w in [47]*3+[97]*10+[98]*4:
         fw["time"].now+=5000
         fw["track_load"](w,w/(230*.96),.96,230)
         fw["enforce_safety"](w,w/(230*.96))
-    assert fw["limit_w"]==97 and fw["over_count"]==9 and fw["relay_on"]
+    assert fw["limit_w"]==97 and fw["over_count"]==4 and fw["relay_on"]
     fw["time"].now+=5000
     fw["enforce_safety"](98,.45)
     assert fw["auto_trip_latched"] and not fw["relay_on"]
