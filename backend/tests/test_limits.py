@@ -11,15 +11,16 @@ def controller(tmp_path):
     # Run the production functions without importing the board drivers.
     tree = ast.parse((Path(__file__).parents[2]/"firmware/micropython/main.py").read_text("utf8"))
     tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in
-                 ("enforce_safety","reset_count","configure_limit","set_relay",
+                 ("clear_profile","match_load","track_load","enforce_safety","reset_count","configure_limit","set_relay",
                   "reset_ready","reset_protection","on_command")]
     import os
     clock = SimpleNamespace(ticks_ms=lambda: clock.now, ticks_diff=lambda a,b:a-b, now=0)
-    fw = dict(sequence_no=1, boot_session="boot", time=clock, os=os, limit_w=900, HARD_W=2500, HARD_A=10, PERIOD=5000,
+    fw = dict(auto_limit=False, manual_w=900, sequence_no=1, boot_session="boot", time=clock, os=os, limit_w=900, HARD_W=2500, HARD_A=10, PERIOD=5000,
               relay_on=True, relay=Mock(), status_led=Mock(), RELAY_ACTIVE_HIGH=False,
               limit_file=str(tmp_path/"limit"), auto_trip_latched=False,
               publish_auto_trip_alert=Mock(), publish_state=Mock(), show_alert=Mock())
     exec(compile(tree,"controller","exec"),fw)
+    fw["clear_profile"]()
     fw["reset_count"]()
     return fw
 
@@ -99,12 +100,21 @@ def test_command_requires_control_and_respects_firmware_cap(system,monkeypatch):
     client.headers["Authorization"]="Bearer unit-test"
     for bad in (0,-1,1400,True,2.5):
         assert client.post(url,json=dict(command,limit_w=bad)).status_code == 422
+    mode=dict(action="SET_LIMIT",limit_w=400,auto_limit=True)
+    assert client.post(url,json=mode).status_code == 409
     mqtt.publish.assert_not_called()
     assert client.post(url,json=command).status_code == 200
     topic,payload = mqtt.publish.call_args.args
     data = json.loads(payload)
     assert topic == "energy/"+device+"/command"
     assert data["limit_w"]==900 and data["expires_at"] and "relay_on" not in data
+    status = dict(auto_limit=False,manual_w=400,hard_w=1200,relay_on=True)
+    db.update_device_state(device,status,datetime.now(VN).isoformat())
+    assert client.post(url,json=mode).status_code == 409
+    status["relay_on"]=False
+    db.update_device_state(device,status,datetime.now(VN).isoformat())
+    assert client.post(url,json=mode).status_code == 200
+    assert json.loads(mqtt.publish.call_args.args[1])["auto_limit"] is True
 
 
 def test_reset_off_and_new_trip(tmp_path):
@@ -175,3 +185,47 @@ def test_reset_requires_current_trip_and_auth(system,monkeypatch):
     payload=json.loads(mqtt.publish.call_args.args[1])
     assert payload["action"]=="RESET_PROTECTION" and payload["trip_id"]=="event"
     assert "relay_on" not in payload and payload["expires_at"]
+
+
+def test_auto_profile(tmp_path):
+    fw=controller(tmp_path)
+    fw["set_relay"](False)
+    assert fw["configure_limit"](15)
+    assert fw["configure_limit"](15, True)
+    assert (tmp_path/"limit").read_text()=="auto:15"
+    assert fw["limit_w"]==15
+    def measure(w,a,pf,n):
+        for _ in range(n):
+            fw["time"].now+=5000
+            fw["track_load"](w,a,pf,230)
+            fw["enforce_safety"](w,a)
+    for w,a,pf in [(41.1,.186,.96),(47,.213,.96)]:
+        fw["set_relay"](True)
+        measure(w,a,pf,2)
+        assert fw["limit_w"]==15
+        measure(w,a,pf,10)
+        assert fw["load_kind"]=="fan" and fw["limit_w"]==100 and fw["over_count"]==0
+        assert not fw["configure_limit"](15,False)
+        fw["set_relay"](False)
+        assert fw["limit_w"]==15 and not fw["load_kind"]
+    fw["set_relay"](True)
+    measure(18,.12,.66,3)
+    assert fw["limit_w"]==25 and fw["load_kind"]=="light"
+    measure(47,.213,.96,9)
+    assert fw["limit_w"]==25 and fw["over_count"]==9
+    measure(47,.213,.96,1)
+    assert fw["auto_trip_latched"] and not fw["relay_on"]
+
+
+def test_mismatch_and_manual(tmp_path):
+    for auto,w,a,pf in [(True,47,.31,.66),(False,47,.213,.96)]:
+        fw=controller(tmp_path)
+        fw["set_relay"](False)
+        fw["configure_limit"](15)
+        fw["configure_limit"](15,auto)
+        fw["set_relay"](True)
+        for _ in range(10):
+            fw["time"].now+=5000
+            fw["track_load"](w,a,pf,230)
+            fw["enforce_safety"](w,a)
+        assert fw["auto_trip_latched"] and fw["limit_w"]==15 and not fw["relay_on"]

@@ -5729,3 +5729,8 @@ footer a {
 #tripStatus {margin:0;line-height:1.5;font-size:.9rem;color:#ffdaac}
 #resetTrip {min-height:44px;width:100%;height:auto;white-space:normal;color:#ffdfb9;border-color:#ffc57988}
 #resetTrip:disabled {opacity:.55}
+
+.mode-box{margin-top:12px;padding:12px;border:1px solid #ab93f633;background:#9075ed0d;border-radius:16px}
+#toggleAutoLimit{width:100%;min-height:44px;height:auto;white-space:normal;padding:10px 12px}
+#toggleAutoLimit[aria-pressed=true]{background:#bda9ff;color:#23173e}
+#modeNote{margin:8px 0 0}

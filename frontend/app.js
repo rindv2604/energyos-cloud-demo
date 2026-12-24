@@ -1126,7 +1126,7 @@ async function submitVoiceTranscript(sid, transcript, confirm = false, showUser 
       let reply;
       if (currentDevice() !== defaultLamp || controlDevice() !== defaultLamp ||
           meter?.profile?.device_type !== 'light' || state.summary?.fan?.active) {
-        reply = 'Hãy chọn Đèn hiện tại trước khi nói lệnh.';
+        reply = 'Hãy chọn ổ ESP32 trước khi nói lệnh.';
       } else if (!controlKey) {
         reply = 'Bạn hãy mở khóa điều khiển rồi nói lại lệnh.';
         openControlDialog();
@@ -2201,7 +2201,9 @@ function renderAI() {
   const fresh = Math.abs(Date.now()-Date.parse(d.created_at)) < 45000;
   const supported = !!d.hard_w && !!d.limit_w;
   const enabled = fresh && supported && state.summary?.web_control_enabled;
-  if (limitPending && d.limit_w === limitPending.value && fresh) {
+  const auto=d.auto_limit===true;
+  const modeSupported=typeof d.auto_limit==='boolean';
+  if (limitPending && auto===limitPending.auto && (d.manual_w ?? d.limit_w)===limitPending.value && fresh) {
     limitPending = null; limitEdit = false; toast('ESP32 đã áp dụng ngưỡng.');
   } else if (limitPending && Date.now()>limitPending.until) {
     limitPending = null; toast('Chưa nhận được xác nhận từ ESP32.');
@@ -2210,7 +2212,16 @@ function renderAI() {
     range.max = number.max = d.hard_w;
     if (!limitEdit) range.value = number.value = d.limit_w;
   }
-  range.disabled = number.disabled = !enabled || !!limitPending;
+  const modeBtn=$('toggleAutoLimit');
+  modeBtn.disabled=!enabled || !modeSupported || !!limitPending || resettingTrip || !!d.auto_trip_latched || d.relay_on!==false;
+  modeBtn.setAttribute('aria-pressed',String(auto));
+  modeBtn.textContent=auto ? 'Tự động · Chuyển về thủ công' : 'Bật tự động theo tải';
+  const guide=auto ? 'Tự động · Đèn 25 W · Quạt 100 W. Khi chưa rõ tải dùng '+Math.min(d.manual_w,25)+' W.' :
+    'Thủ công. Bật tự động để áp dụng 25 W cho đèn và 100 W cho quạt khi nhận diện được.';
+  setText('modeNote',!supported ? 'Chọn ổ thật và chờ kết nối.' : !modeSupported ? 'Cần nạp firmware nhận diện tải.' :
+    guide + (d.relay_on || d.auto_trip_latched ? ' Chỉ đổi chế độ khi relay OFF và không bị khóa.' : ' Đổi tải khi relay OFF.'));
+  if(auto){limitEdit=false;range.value=number.value=d.limit_w;}
+  range.disabled = number.disabled = !enabled || !!limitPending || auto;
   $('saveLimit').disabled = range.disabled || !number.value || !number.validity.valid || Number(number.value)===d.limit_w;
   setText('limitStatus', controlDevice() !== 'esp32-meter-02' ? 'Chọn ổ ESP32 thật để đặt ngưỡng.' :
     !supported ? 'Chờ ESP32 kết nối với firmware hỗ trợ đặt ngưỡng.' :
@@ -2225,12 +2236,17 @@ for (const id of ['limitRange','limitNumber']) $(id).addEventListener('input', e
   else if (e.target.validity.valid) $('limitRange').value=e.target.value;
   renderAI();
 });
-$('saveLimit').onclick = async ()=>{
-  const value=Number($('limitNumber').value);
-  if (limitPending || !limitReport().hard_w || !$('limitNumber').validity.valid || !value) return;
-  limitPending={value,until:Date.now()+20000}; renderAI();
+$('saveLimit').onclick = ()=>saveMode(Number($('limitNumber').value),false);
+$('toggleAutoLimit').onclick = ()=>{
+  const d=limitReport();
+  if ($('toggleAutoLimit').disabled || typeof d.auto_limit!=='boolean') return;
+  saveMode(d.manual_w,!d.auto_limit);
+};
+async function saveMode(value,auto){
+  if (limitPending || !limitReport().hard_w || !Number.isInteger(value) || value<1 || value>limitReport().hard_w) return;
+  limitPending={value,auto,until:Date.now()+20000}; renderAI();
   try {
-    const res=await controlFetch('/api/commands/esp32-meter-02',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'SET_LIMIT',limit_w:value})});
+    const res=await controlFetch('/api/commands/esp32-meter-02',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'SET_LIMIT',limit_w:value,auto_limit:auto})});
     if(!res.ok) throw Error((await res.json()).detail || 'Lưu ngưỡng thất bại');
     setTimeout(refresh,1200);
   } catch(e) {limitPending=null;renderAI();toast(e.message);}
@@ -2420,7 +2436,7 @@ function renderControlState() {
     : reported?.pzem_status === 'unavailable' ? 'MQTT online · Chưa có số đo PZEM' : 'MQTT online · ' + timeFmt(Math.max(statusTime, sampleTime));
   setText('controlConnection', label);
 }
-function renderDeviceProfile(devices) { const device = (devices || []).find(item => item.device_id === controlDevice()); const profile = device?.profile || {}; setText('controlDeviceName', profile.display_name ? `${profile.display_name} · ${profile.device_type || 'thiết bị'}` : 'Chưa chọn thiết bị'); }
+function renderDeviceProfile(devices) { const device = (devices || []).find(item => item.device_id === controlDevice()); const profile = device?.profile || {}; setText('controlDeviceName', device?.device_id==='esp32-meter-02' ? meterName(device) : profile.display_name ? `${profile.display_name} · ${profile.device_type || 'thiết bị'}` : 'Chưa chọn thiết bị'); }
 
 // Only the open page holds the key. Never queue a physical command while unlocking.
 let controlKey = '';
@@ -2621,10 +2637,27 @@ const deviceSelectUI = {
   closeTimer: null,
 };
 
+function activeLoad(device) {
+  let d = {};
+  try { d=JSON.parse(device?.last_state_json || '{}') || {}; } catch {}
+  const fresh=Math.abs(Date.now()-Date.parse(d.created_at))<35000;
+  if (fresh && d.relay_on === false) return '';
+  if ('load_kind' in d) return fresh && d.pzem_status==='ok' ? d.load_kind : '';
+  return state.aiInfo?.device_id===device?.device_id ? state.aiInfo?.load_kind : '';
+}
+function meterName(device) {
+  const kind=activeLoad(device);
+  return kind==='fan' ? 'Quạt Senko L1638' : kind==='light' ? 'Đèn 18 W' : 'Ổ ESP32';
+}
 function buildDeviceOptionModels(devices) {
   const models = [{ value: '', label: 'Tất cả thiết bị', tag: null }];
   (devices || []).forEach(device => {
     const profile = device.profile || {};
+    if (device.device_id === 'esp32-meter-02') {
+      const kind=activeLoad(device);
+      models.push({value:device.device_id,label:meterName(device),tag:kind ? {text:'Ước đoán',sim:false} : null});
+      return;
+    }
     const label = String(profile.display_name || device.device_id || 'Thiết bị').trim();
     const rawType = String(profile.device_type || '').trim().toLowerCase();
     let tag = null;
@@ -2922,7 +2955,7 @@ function populateDevices(devices) {
   const models = buildDeviceOptionModels(devices);
   // Keep the real meter selected while the server is waiting for its first heartbeat.
   if (current === defaultLamp && !models.some(m => m.value === defaultLamp)) {
-    models.splice(1, 0, { value: defaultLamp, label: 'Đèn hiện tại · Chờ kết nối', tag: DEVICE_TYPE_BADGES.light });
+    models.splice(1, 0, { value: defaultLamp, label: 'Ổ ESP32 · Chờ kết nối', tag: DEVICE_TYPE_BADGES.light });
   }
   const signature = JSON.stringify(models);
 
@@ -5266,7 +5299,7 @@ function setupLiquidPickers() {
   }
 }
 
-$('deviceSelect').add(new Option('Đèn hiện tại', defaultLamp, true, true));
+$('deviceSelect').add(new Option('Ổ ESP32', defaultLamp, true, true));
 populateDevices([]);
 setupDeviceSelector();
 setupLiquidPickers();

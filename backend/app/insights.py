@@ -30,6 +30,12 @@ def identify(rows, now):
     def distance(r, model):
         return sum(((r[k]-v)/scale)**2 for k,v,scale in zip(
             ("power_w","current_a","pf"), model["center"], (3, .035, .10)))
+    # A possible higher speed, inferred from the nameplate rather than training data.
+    if (all("voltage_v" in r and 39 <= r["power_w"] <= 49 and .16 <= r["current_a"] <= .25 and .91 <= r["pf"] <= 1
+            and abs(r["voltage_v"]*r["current_a"]*r["pf"]-r["power_w"]) <= r["power_w"]*.08
+            for r in rows)
+            and max(r["power_w"] for r in rows)-min(r["power_w"] for r in rows) <= 2):
+        return "Có thể là quạt Senko L1638"
     model = min(CENTERS, key=lambda m: median(distance(r,m) for r in rows))
     if max(distance(r,model) for r in rows) > 1:
         return "Chưa nhận diện được tải"
@@ -72,7 +78,7 @@ def forecast(db, device, today, version):
 def insights(db, device, price):
     now = datetime.now(VN)
     rows = db.rows("""SELECT coalesce(nullif(measured_at,''),received_at) ts,
-        boot_session,relay_on,power_w,current_a,pf FROM measurements
+        boot_session,relay_on,power_w,current_a,pf,voltage_v FROM measurements
         WHERE device_id=? AND is_backfill=0 ORDER BY id DESC LIMIT 3""", (device,))
     # Invalidate after a late/backfilled measurement for a completed day.
     boundary = datetime.combine(now.date(), datetime.min.time(), VN).astimezone(timezone.utc).isoformat()
@@ -80,5 +86,6 @@ def insights(db, device, price):
                      (device,boundary))["v"]
     f = dict(forecast(db,device,now.date(),version))
     f["cost"] = None if f["kwh"] is None else round(f["kwh"]*price)
-    return dict(device_id=device, recognition=identify(rows,now) if device=="esp32-meter-02"
-                else "Chỉ nhận diện trên ổ thật", forecast=f)
+    recognition = identify(rows,now) if device=="esp32-meter-02" else "Chỉ nhận diện trên ổ thật"
+    kind = "fan" if "Senko" in recognition else "light" if "Đèn" in recognition else ""
+    return dict(device_id=device, recognition=recognition, load_kind=kind, forecast=f)

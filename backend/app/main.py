@@ -613,7 +613,15 @@ def _publish_command(device_id: str, body: dict) -> dict:
             raise HTTPException(409, "Chờ ESP32 kết nối với firmware hỗ trợ ngưỡng")
         if type(value) is not int or not 1 <= value <= min(status["hard_w"], 2500):
             raise HTTPException(422, "Ngưỡng công suất không hợp lệ")
-        payload = dict(action="SET_LIMIT", limit_w=value,
+        automatic = payload.get("auto_limit", False)
+        if type(automatic) is not bool:
+            raise HTTPException(422, "Chế độ ngưỡng không hợp lệ")
+        if automatic or status.get("auto_limit"):
+            if "auto_limit" not in status or status.get("relay_on") is not False or status.get("auto_trip_latched"):
+                raise HTTPException(409, "Cập nhật firmware rồi tắt tải và kiểm tra khóa bảo vệ.")
+            if automatic and (value != status.get("manual_w") or status["hard_w"] < 100):
+                raise HTTPException(409, "Kiểm tra lại ngưỡng đã lưu trên ESP32.")
+        payload = dict(action="SET_LIMIT", limit_w=value, auto_limit=automatic,
                        expires_at=(datetime.now(timezone.utc)+timedelta(seconds=15)).strftime("%Y-%m-%dT%H:%M:%SZ"))
     payload.setdefault("command_id", str(uuid.uuid4()))
     try:

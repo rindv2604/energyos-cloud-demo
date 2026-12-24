@@ -62,6 +62,69 @@ over_tick = None
 trip_message = ""
 trip_id = ""
 limit_file = "power_limit.txt"
+manual_w = limit_w
+auto_limit = False
+load_kind = ""
+candidate_kind = ""
+candidate_count = 0
+load_samples = 0
+load_tick = None
+candidate_min = candidate_max = 0
+
+
+def clear_profile():
+    global load_kind, candidate_kind, candidate_count, load_samples, load_tick, limit_w
+    load_kind = candidate_kind = ""
+    candidate_count = load_samples = 0
+    load_tick = None
+    limit_w = min(25, manual_w) if auto_limit else manual_w
+
+
+def match_load(w, amps, pf, volts):
+    # Pilot medians from ai/load_centers.json. The upper fan band is
+    # extrapolated from the 47 W label, not a measured second speed.
+    if not (volts > 0 and amps > 0 and 0 < pf <= 1):
+        return ""
+    if abs(volts * amps * pf - w) > max(1, w * .08):
+        return ""
+    if ((w-17.8)/3)**2 + ((amps-.117)/.035)**2 + ((pf-.66)/.10)**2 <= 1:
+        return "light"
+    if 39 <= w <= 49 and .16 <= amps <= .25 and .91 <= pf <= 1:
+        return "fan"
+    return ""
+
+
+def track_load(w, amps, pf, volts):
+    global candidate_kind, candidate_count, load_samples, load_tick, load_kind, limit_w
+    global candidate_min, candidate_max
+    if not relay_on or auto_trip_latched or (w == 0 and amps == 0):
+        clear_profile()
+        return
+    # Select only at startup. Never raise an established threshold mid-run.
+    if load_kind or load_samples >= 5:
+        return
+    now = time.ticks_ms()
+    if load_tick is not None and not 4500 <= time.ticks_diff(now, load_tick) <= 6500:
+        candidate_count = 0
+    load_tick = now
+    load_samples += 1
+    kind = match_load(w, amps, pf, volts)
+    if not kind:
+        candidate_count = 0
+        return
+    if (not candidate_count or kind != candidate_kind
+            or max(w,candidate_max)-min(w,candidate_min) > 2):
+        candidate_count = 0
+        candidate_min = candidate_max = w
+    candidate_kind = kind
+    candidate_min = min(candidate_min, w)
+    candidate_max = max(candidate_max, w)
+    candidate_count += 1
+    if candidate_count == 3:
+        load_kind = kind
+        if auto_limit:
+            limit_w = min(int(HARD_W), 100 if kind == "fan" else 25)
+
 
 
 def reset_count():
@@ -70,24 +133,33 @@ def reset_count():
     over_tick = None
 
 
-def configure_limit(value):
-    global limit_w
+def configure_limit(value, automatic=False):
+    global manual_w, auto_limit
     if type(value) is not int or not 1 <= value <= HARD_W:
         return False
-    if value != limit_w:
+    if type(automatic) is not bool or (automatic != auto_limit and (relay_on or auto_trip_latched)):
+        return False
+    if automatic and (value != manual_w or HARD_W < 100):
+        return False
+    if value != manual_w or automatic != auto_limit:
         with open(limit_file + ".tmp", "w") as out:
-            out.write(str(value))
-        os.rename(limit_file + ".tmp", limit_file)
-        limit_w = value
+            out.write(("auto:" if automatic else "") + str(value))
+        getattr(os, "replace", os.rename)(limit_file + ".tmp", limit_file)
+        manual_w = value
+        auto_limit = automatic
+        clear_profile()
         reset_count()
     return True
 
 
 try:
     with open(limit_file) as saved:
-        limit_w = max(1, min(int(HARD_W), int(saved.read())))
+        setting = saved.read().strip()
+        manual_w = max(1, min(int(HARD_W), int(setting.split(":")[-1])))
+        auto_limit = setting == "auto:" + str(manual_w) and HARD_W >= 100
 except (OSError, ValueError):
     pass
+clear_profile()
 
 auto_trip_published = False
 mqtt_online = False
@@ -143,6 +215,7 @@ def set_relay(on):
     global relay_on
     if relay_on != bool(on):
         reset_count()
+        clear_profile()
     relay_on = bool(on)
     value = 1 if relay_on == RELAY_ACTIVE_HIGH else 0
     relay.value(value)
@@ -213,6 +286,7 @@ def publish_state():
         "auto_trip_latched": auto_trip_latched,
         "reset_supported": True, "trip_id": trip_id,
         "reset_ready": reset_ready(),
+        "auto_limit": auto_limit, "manual_w": manual_w, "load_kind": load_kind,
         "limit_w": limit_w, "hard_w": HARD_W, "hard_a": HARD_A,
         "over_count": over_count, "trip_reason": trip_message,
         "connection": "mqtt",
@@ -435,7 +509,7 @@ def on_command(data):
         accepted, reason = reset_protection(data)
     elif action == "SET_LIMIT":
         try:
-            if not configure_limit(data.get("limit_w")):
+            if not configure_limit(data.get("limit_w"), data.get("auto_limit", False)):
                 accepted, reason = False, "invalid_limit"
         except OSError:
             accepted, reason = False, "limit_write_failed"
@@ -737,6 +811,8 @@ def read_and_publish():
     power = result["power_w"]
     energy = result["energy_kwh"]
     pf = result["pf"]
+    old_kind = load_kind
+    track_load(power, current, pf, voltage)
     was_latched = auto_trip_latched
     enforce_safety(power, current)
     last_voltage, last_current = voltage, current
@@ -764,7 +840,7 @@ def read_and_publish():
     }
     previous_power = power
     publish_or_spool(sample)
-    if (over_count or (was_latched and auto_trip_latched)) and mqtt_online:
+    if (old_kind != load_kind or over_count or (was_latched and auto_trip_latched)) and mqtt_online:
         try:
             publish_state()
         except Exception as exc:
