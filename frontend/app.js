@@ -2286,10 +2286,19 @@ function renderAI() {
   modeBtn.textContent = 'Bật tự động theo tải';
   const levels=d.lamp_limit_w && d.fan_limit_w ?
     'Mức tham khảo: Đèn '+d.lamp_limit_w+' W · Quạt '+d.fan_limit_w+' W' : 'Chờ thông số từ firmware mới';
-  const rfName=applianceNames[d.load_kind];
-  const rfNote=d.rf_version && auto ? (rfName && fresh && d.relay_on && d.pzem_status==='ok'
-    ? (d.rf_score ? 'AI dự đoán ' : 'Mẫu đã lưu · ')+rfName+' · '+d.limit_w+' W. '
-    : 'Tự nhận diện 6 loại gia dụng. ')+'Ngưỡng tham khảo cộng 50 W, tối đa '+d.manual_w+' W. ' : '';
+  const rfName = applianceNames[d.load_kind];
+  const rfScore = Number(d.rf_score);
+  let rfMessage = 'Tự nhận diện 6 loại gia dụng.';
+  if (fresh && d.relay_on && d.pzem_status === 'ok') {
+    if (rfName) {
+      rfMessage = rfScore > 0
+        ? `AI dự đoán ${rfName} · Điểm Random Forest ${rfScore}/100 · Ngưỡng ${d.limit_w} W.`
+        : `Mẫu đã lưu · ${rfName} · ${d.limit_w} W.`;
+    } else if (!d.load_kind && rfScore > 0) {
+      rfMessage = `Chưa nhận diện chắc chắn · Điểm Random Forest ${rfScore}/100 · Trần đang áp dụng ${d.limit_w} W.`;
+    }
+  }
+  const rfNote = d.rf_version && auto ? rfMessage + ' Ngưỡng tham khảo cộng 50 W, tối đa '+d.manual_w+' W. ' : '';
   setText('limitFieldLabel', auto ? 'Mức trần tự động' : 'Ngưỡng thủ công');
   setText('capHint', auto ? (!d.auto_cap_edit ? 'Cần nạp firmware mới để chỉnh mức trần ngay trong chế độ tự động.' :
     d.auto_cap_live ? 'Trần đã lưu '+d.manual_w+' W. Ô nhập hiện ngưỡng áp dụng khi đã nhận diện. Có thể nhập và lưu trần mới khi relay ON.' : 'Tắt relay trước khi lưu mức trần mới.') : '');

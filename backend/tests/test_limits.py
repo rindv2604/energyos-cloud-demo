@@ -377,3 +377,23 @@ def test_broker_reconnect_does_not_interrupt_trip(tmp_path):
     worker.start_new_thread.assert_called_once_with(fw["connect_mqtt_worker"], ())
     assert fw["auto_trip_latched"] and not fw["relay_on"]
     assert "5 mau" in fw["trip_message"]
+
+
+def test_recognition_keeps_sampling_after_invalid_and_rejected_windows(tmp_path):
+    fw = controller(tmp_path)
+    fw.update(auto_limit=True, manual_w=100)
+    fw["clear_profile"]()
+    predictions = Mock(side_effect=[("", 74, 6), ("phone_charger", 86, 6)])
+    fw["rf_predict"] = predictions
+    for _ in range(5):
+        fw["time"].now += 5000
+        fw["track_load"](2.5, 0, 1, 220)
+    predictions.assert_not_called()
+    for _ in range(5):
+        fw["time"].now += 5000
+        fw["track_load"](2.5, 0.025, 0.45, 220)
+    assert fw["load_kind"] == "" and fw["rf_score"] == 74 and fw["limit_w"] == 100
+    fw["time"].now += 5000
+    fw["track_load"](2.5, 0.025, 0.45, 220)
+    assert fw["load_kind"] == "phone_charger" and fw["rf_score"] == 86 and fw["limit_w"] == 56
+    assert all(len(call.args[0]) == 5 for call in predictions.call_args_list)

@@ -72,7 +72,6 @@ FAN_LIMIT_W = 47 + MARGIN_W
 load_kind = ""
 candidate_kind = ""
 candidate_count = 0
-load_samples = 0
 load_tick = None
 candidate_min = candidate_max = 0
 
@@ -158,14 +157,14 @@ def observe_profile(w, amps, pf, volts):
 
 
 def clear_profile():
-    global load_kind, candidate_kind, candidate_count, load_samples, load_tick, limit_w
+    global load_kind, candidate_kind, candidate_count, load_tick, limit_w
     global rf_score
     rf_score = 0
     rf_window.clear()
     window.clear()
     load_kind = selected_kind
     candidate_kind = ""
-    candidate_count = load_samples = 0
+    candidate_count = 0
     load_tick = None
     limit_w = manual_w
     if selected_kind:
@@ -225,7 +224,10 @@ def rf_observe(w, amps, pf, volts):
     if not (1 <= w <= HARD_W and 0 < amps <= HARD_A and 0 < pf <= 1
             and volts > 0 and abs(volts*amps*pf-w) <= max(1, w*.08)):
         rf_window.clear()
+        rf_score = 0
         return
+    if len(rf_window) == 5:
+        rf_window.pop(0)
     rf_window.append(int(w+.5))
     if len(rf_window) != 5:
         return
@@ -242,7 +244,7 @@ def rf_observe(w, amps, pf, volts):
 
 
 def track_load(w, amps, pf, volts):
-    global candidate_kind, candidate_count, load_samples, load_tick, load_kind, limit_w
+    global candidate_kind, candidate_count, load_tick, load_kind, limit_w
     global candidate_min, candidate_max
     if selected_kind and relay_on and not auto_trip_latched:
         observe_profile(w,amps,pf,volts)
@@ -250,15 +252,14 @@ def track_load(w, amps, pf, volts):
     if not relay_on or auto_trip_latched or (w == 0 and amps == 0):
         clear_profile()
         return
-    # Select only at startup. Never raise an established threshold mid-run.
-    if load_kind or load_samples >= 5:
+    # Keep taking windows until recognized; retain an accepted label for this run.
+    if load_kind:
         return
     now = time.ticks_ms()
     if load_tick is not None and not 4500 <= time.ticks_diff(now, load_tick) <= 6500:
-        candidate_count = load_samples = 0
+        candidate_count = 0
         rf_window.clear()
     load_tick = now
-    load_samples += 1
     kind = match_load(w, amps, pf, volts)
     if not kind:
         rf_observe(w, amps, pf, volts)
@@ -1002,6 +1003,7 @@ def read_and_publish():
     pf = result["pf"]
     was_learning = learning
     old_kind = load_kind
+    old_score = rf_score
     track_load(power, current, pf, voltage)
     was_latched = auto_trip_latched
     enforce_safety(power, current)
@@ -1030,7 +1032,7 @@ def read_and_publish():
     }
     previous_power = power
     publish_or_spool(sample)
-    if (was_learning != learning or old_kind != load_kind or over_count or (was_latched and auto_trip_latched)) and mqtt_online:
+    if (was_learning != learning or old_kind != load_kind or old_score != rf_score or over_count or (was_latched and auto_trip_latched)) and mqtt_online:
         try:
             publish_state()
         except Exception as exc:
