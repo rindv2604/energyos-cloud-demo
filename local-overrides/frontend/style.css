@@ -5742,3 +5742,5 @@ footer a {
 #ratedWatts{width:90px;font:inherit;font-size:16px;text-align:center;background:#9075ed18;color:inherit;border:1px solid #ac91ff88;border-radius:12px;padding:9px 4px}
 #applianceBox [hidden]{display:none}
 #applianceStatus{color:#e0d5ff;opacity:1}
+
+#toggleAutoLimit[hidden] { display: none; }

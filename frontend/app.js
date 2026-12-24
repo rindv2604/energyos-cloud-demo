@@ -2304,7 +2304,8 @@ function renderAI() {
   const modeBtn=$('toggleAutoLimit');
   modeBtn.disabled=!!d.selected_kind || profilePending || !enabled || !modeSupported || !!limitPending || resettingTrip || !!d.auto_trip_latched || d.relay_on!==false;
   modeBtn.setAttribute('aria-pressed',String(auto));
-  modeBtn.textContent=auto ? 'Tự động · Chuyển về thủ công' : 'Bật tự động theo tải';
+  modeBtn.hidden = auto;
+  modeBtn.textContent = 'Bật tự động theo tải';
   const levels=d.lamp_limit_w && d.fan_limit_w ?
     'Mức tham khảo: Đèn '+d.lamp_limit_w+' W · Quạt '+d.fan_limit_w+' W' : 'Chờ thông số từ firmware mới';
   const rfName=applianceNames[d.load_kind];
@@ -2337,7 +2338,7 @@ $('saveLimit').onclick = ()=>saveMode(Number($('limitNumber').value),limitReport
 $('toggleAutoLimit').onclick = ()=>{
   const d=limitReport();
   if ($('toggleAutoLimit').disabled || typeof d.auto_limit!=='boolean') return;
-  saveMode(d.manual_w,!d.auto_limit);
+  if (!d.auto_limit) saveMode(d.manual_w,true);
 };
 async function saveMode(value,auto){
   if (limitPending || !limitReport().hard_w || !Number.isInteger(value) || value<1 || value>limitReport().hard_w) return;
