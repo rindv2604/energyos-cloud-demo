@@ -2314,12 +2314,12 @@ function renderAI() {
     : 'Tự nhận diện 6 loại gia dụng. ')+'Ngưỡng tham khảo cộng 50 W, tối đa '+d.manual_w+' W. ' : '';
   setText('limitFieldLabel', auto ? 'Mức trần tự động' : 'Ngưỡng thủ công');
   setText('capHint', auto ? (!d.auto_cap_edit ? 'Cần nạp firmware mới để chỉnh mức trần ngay trong chế độ tự động.' :
-    'Giữ chế độ tự động. Tắt relay trước khi lưu mức trần mới.') : '');
+    d.auto_cap_live ? 'Có thể lưu mức trần khi relay đang ON.' : 'Tắt relay trước khi lưu mức trần mới.') : '');
   const guide=auto ? rfNote + 'Tự động · '+levels+'. Khi chưa rõ tải dùng '+Math.min(d.manual_w,25)+' W.' :
     'Thủ công. Nếu bật tự động, ngưỡng sau nhận diện sẽ là '+levels+'.';
   setText('modeNote',d.selected_kind ? 'Ngưỡng theo tải đã chọn · '+d.limit_w+' W.' : !supported ? 'Chọn ổ thật và chờ kết nối.' : !modeSupported ? 'Cần nạp firmware nhận diện tải.' :
     guide + (d.relay_on || d.auto_trip_latched ? ' Chỉ đổi chế độ khi relay OFF và không bị khóa.' : ' Đổi tải khi relay OFF.'));
-  range.disabled = number.disabled = !enabled || !!limitPending || (auto && (!d.auto_cap_edit || d.relay_on !== false || d.auto_trip_latched || !!d.selected_kind));
+  range.disabled = number.disabled = !enabled || !!limitPending || (auto && (!d.auto_cap_edit || (d.relay_on !== false && !d.auto_cap_live) || d.auto_trip_latched || !!d.selected_kind));
   $('saveLimit').disabled = range.disabled || !number.value || !number.validity.valid || Number(number.value)===(auto ? d.manual_w : d.limit_w);
   setText('limitStatus', controlDevice() !== 'esp32-meter-02' ? 'Chọn ổ ESP32 thật để đặt ngưỡng.' :
     !supported ? 'Chờ ESP32 kết nối với firmware hỗ trợ đặt ngưỡng.' :

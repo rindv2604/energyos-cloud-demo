@@ -591,7 +591,9 @@ def _publish_command(device_id: str, body: dict) -> dict:
         if type(automatic) is not bool:
             raise HTTPException(422, "Chế độ ngưỡng không hợp lệ")
         if automatic or status.get("auto_limit"):
-            if "auto_limit" not in status or status.get("relay_on") is not False or status.get("auto_trip_latched"):
+            live_cap_edit = automatic and status.get("auto_limit") is True and status.get("auto_cap_live") is True
+            if ("auto_limit" not in status or status.get("auto_trip_latched")
+                    or status.get("selected_kind") or (status.get("relay_on") is not False and not live_cap_edit)):
                 raise HTTPException(409, "Cập nhật firmware rồi tắt tải và kiểm tra khóa bảo vệ.")
             if automatic and value != status.get("manual_w") and not status.get("auto_cap_edit"):
                 raise HTTPException(409, "Cần nạp firmware hỗ trợ chỉnh mức trần tự động.")

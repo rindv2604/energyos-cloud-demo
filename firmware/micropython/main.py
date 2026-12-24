@@ -289,14 +289,14 @@ def reset_count():
 
 
 def configure_limit(value, automatic=False):
-    global manual_w, auto_limit
+    global manual_w, auto_limit, limit_w
     if selected_kind:
         return False
     if type(value) is not int or not 1 <= value <= HARD_W:
         return False
     if type(automatic) is not bool or (automatic != auto_limit and (relay_on or auto_trip_latched)):
         return False
-    if automatic and (relay_on or auto_trip_latched):
+    if automatic and auto_trip_latched:
         return False
     if value != manual_w or automatic != auto_limit:
         with open(limit_file + ".tmp", "w") as out:
@@ -304,8 +304,20 @@ def configure_limit(value, automatic=False):
         getattr(os, "replace", os.rename)(limit_file + ".tmp", limit_file)
         manual_w = value
         auto_limit = automatic
-        clear_profile()
-        reset_count()
+        if automatic and relay_on:
+            reference_limit = 25
+            if load_kind == "light":
+                reference_limit = LAMP_LIMIT_W
+            elif load_kind == "fan":
+                reference_limit = FAN_LIMIT_W
+            elif rf_score >= 80 and load_kind in RF_LABELS:
+                reference_limit = RF_REFERENCE[RF_LABELS.index(load_kind)] + MARGIN_W
+            elif load_kind in learned:
+                reference_limit = learned[load_kind][0] + MARGIN_W
+            limit_w = min(manual_w, reference_limit)
+        else:
+            clear_profile()
+            reset_count()
     return True
 
 
@@ -451,7 +463,7 @@ def publish_state():
         "selected_kind": selected_kind, "selected_w": selected_w, "learning": learning,
         "profiles": {key: learned[key][0] for key in learned},
         "lamp_limit_w": LAMP_LIMIT_W, "fan_limit_w": FAN_LIMIT_W,
-        "auto_cap_edit": True, "rf_version": 1, "rf_score": rf_score,
+        "auto_cap_edit": True, "auto_cap_live": True, "rf_version": 1, "rf_score": rf_score,
         "auto_limit": auto_limit, "manual_w": manual_w, "load_kind": load_kind,
         "limit_w": limit_w, "hard_w": HARD_W, "hard_a": HARD_A,
         "over_count": over_count, "trip_reason": trip_message,
