@@ -123,6 +123,7 @@ def start_mqtt() -> None:
         print(f"MQTT connection unavailable: {exc}")
     scheduler.start()
     if demo_meter:
+        demo_meter.seed_forecast_history(db)
         demo_meter.start()
 
 

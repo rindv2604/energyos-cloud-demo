@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import datetime, timedelta, timezone
 from threading import Event, Thread
 from time import monotonic
 
@@ -30,6 +31,38 @@ class CloudDemoMeter(LiveMqttMeter):
             except Exception:
                 log.exception("Could not save cloud demo measurement")
             self.stop_event.wait(self.interval)
+
+    def seed_forecast_history(self, db) -> None:
+        """Add completed days to the simulator only, with no MQTT events."""
+        local = timezone(timedelta(hours=7))
+        midnight = datetime.now(local).replace(hour=0, minute=0, second=0, microsecond=0)
+        voltage = 230
+        with db.connect() as conn:
+            for offset in range(30, 0, -1):
+                day = midnight - timedelta(days=offset)
+                start = day.astimezone(timezone.utc).isoformat()
+                end = (day + timedelta(days=1)).astimezone(timezone.utc).isoformat()
+                if conn.execute(
+                    "SELECT 1 FROM measurements WHERE device_id=? AND measured_at>=? AND measured_at<? LIMIT 1",
+                    (self.device_id, start, end),
+                ).fetchone():
+                    continue
+                samples = []
+                energy = 0.0
+                for step in range(288):
+                    hour = step // 12
+                    watts = 40 + (120 if 18 <= hour < 23 else 0)
+                    watts += 20 if day.weekday() >= 5 else 0
+                    energy += watts / 12000
+                    ts = (day + timedelta(minutes=step * 5)).astimezone(timezone.utc).isoformat()
+                    samples.append((f"{self.device_id}:forecast:{ts}", self.device_id,
+                                    f"forecast-demo-{day.date()}", step + 1, ts, ts, voltage, watts / voltage, watts, round(energy, 6)))
+                conn.executemany("""
+                    INSERT OR IGNORE INTO measurements
+                      (sample_id,device_id,boot_session,sequence_no,received_at,measured_at,
+                       voltage_v,current_a,power_w,energy_kwh,pf,relay_on,is_backfill)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,1,1,1)
+                """, samples)
 
     def start(self) -> None:
         self.worker.start()

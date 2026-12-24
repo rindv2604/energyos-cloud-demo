@@ -72,6 +72,7 @@ def forecast(db, device, today, version):
     model = Ridge(alpha=3).fit([features(d) for d,_ in history], [v for _,v in history])
     count = calendar.monthrange(first.year, first.month)[1]
     result["kwh"] = round(float(model.predict([features(first+timedelta(days=i)) for i in range(count)]).clip(0).sum()), 4)
+    result["avg_power_w"] = round(result["kwh"] * 1000 / (count * 24), 1)
     return result
 
 

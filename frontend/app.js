@@ -2264,7 +2264,9 @@ function renderAI() {
   setText('futureEnergy', f?.kwh == null ? 'Chưa đủ dữ liệu' : fmt(f.kwh, 3)+' kWh · '+fmt(f.cost,0)+' đ');
   setText('futureCost', !f ? 'Đang chờ máy chủ' : f.kwh == null ?
     f.days+' ngày đủ dữ liệu trong 60 ngày qua. Cần ít nhất 7 ngày, có dữ liệu trong tuần gần nhất.' :
-    'Từ '+f.days+' ngày đo, theo đơn giá ở mục Ước tính tiền điện.');
+    (info.device_id === 'esp32-meter-sim-02' ? 'Dữ liệu mô phỏng · ' : '') +
+    (f.avg_power_w == null ? '' : 'Công suất trung bình '+fmt(f.avg_power_w,1)+' W · ') +
+    'Từ '+f.days+' ngày, theo đơn giá ở mục Ước tính tiền điện.');
   const d = limitReport(), range = $('limitRange'), number = $('limitNumber');
   const fresh = Math.abs(Date.now()-Date.parse(d.created_at)) < 45000;
   const supported = !!d.hard_w && !!d.limit_w;
