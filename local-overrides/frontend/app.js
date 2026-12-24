@@ -765,6 +765,21 @@ async function startNewChatSession() {
   }
 }
 
+async function runExplicitRelayCommand(on) {
+  if (currentDevice() !== defaultLamp || controlDevice() !== defaultLamp) {
+    return 'Hãy chọn ổ ESP32 trước khi gửi lệnh.';
+  }
+  if (!controlKey) {
+    openControlDialog();
+    return 'Bạn hãy mở khóa điều khiển rồi gửi lại lệnh.';
+  }
+  if (state.pendingCommand) return 'Đang chờ phản hồi của lệnh trước.';
+  const sent = await sendCommand(on);
+  return sent
+    ? 'Đã gửi lệnh ' + (on ? 'bật' : 'tắt') + ' tải. Đang chờ ESP32 xác nhận.'
+    : 'Chưa gửi được lệnh. Bạn kiểm tra trạng thái ổ cắm và khóa bảo vệ nhé.';
+}
+
 async function sendChatMessage(message, confirm = false, showUser = true) {
   const value = String(message || '').trim();
   if (!value || state.chatSending) return;
@@ -782,6 +797,18 @@ async function sendChatMessage(message, confirm = false, showUser = true) {
   showPendingChatMessage();
 
   try {
+    const intent = confirm ? null : lampIntent(value);
+    if (intent !== null) {
+      const reply = await runExplicitRelayCommand(intent);
+      if (sessionSnapshot !== state.chatSessionId) return;
+      removePendingChatMessage();
+      addChatMessage('assistant', reply);
+      setAssistantHeaderStatus(state.chatProviderLabel, 'idle');
+      if (state.voiceOutput && !voiceSession.viewActive && !$('assistantPanel')?.hidden) {
+        speakChatInTextMode(reply, reply);
+      }
+      return;
+    }
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1006,7 +1033,19 @@ function speakVoiceReply(sid, prompt, reply, action, draft = null, ttsText = '',
   });
 }
 
-async function submitVoiceTranscript(sid, transcript, confirm = false, showUser = true) {
+function lampIntent(text) {
+  // Match a complete imperative, never a substring of a question or schedule.
+  const phrase = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd').replace(/[,!\.]+/g, ' ').trim().replace(/\s+/g, ' ')
+    .replace(/^(?:(?:hey |chao )?(?:energy ?os|tro ly|ban) oi |hey energy ?os )/, '')
+    .replace(/^(?:(?:ban |hay |vui long |lam on |giup (?:toi|minh|em) ))+/, '')
+    .replace(/(?: (?:di|nhe|nha|a|ngay|luon|ho toi|ho minh|cho toi|cho minh|cho em|giup toi|giup minh|giup em|gium toi|gium minh|dum toi|dum minh|giup|gium|dum))+$/, '')
+    .replace(/ (?:cho|giup|ho|gium|dum) (?:toi|minh|em) /, ' ');
+  const match = /^(bat|mo|tat|ngat|on|off) (?:(?:cai|chiec) )?(?:(?:bong |cai )?den(?: led)?|ro le|ro-le|role|relay|re lay|ri lay|cong tac|o cam|tai|dien)(?: hien tai)?(?: len| xuong| ra| lai| di)?$/.exec(phrase);
+  return match ? ['bat','mo','on'].includes(match[1]) : null;
+}
+
+async function submitVoiceTranscript(sid, transcript, confirm = false, showUser = true, finalMic = false) {
   const value = String(transcript || '').trim();
   if (!value || sid !== voiceSession.id) return;
 
@@ -1031,6 +1070,14 @@ async function submitVoiceTranscript(sid, transcript, confirm = false, showUser 
   voiceSession.chatAbort = controller;
 
   try {
+    const intent = finalMic && !confirm ? lampIntent(value) : null;
+    if (intent !== null) {
+      const reply = await runExplicitRelayCommand(intent);
+      if (sid !== voiceSession.id || sessionSnapshot !== state.chatSessionId) return;
+      addChatMessage('assistant', reply);
+      if (voiceSession.viewActive) renderVoiceView('done', {prompt: value, reply});
+      return;
+    }
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1153,7 +1200,7 @@ function startVoiceListening() {
     if (voiceSession.finalTranscript && !voiceSession.submitted) {
       voiceSession.recognitionActive = false;
       try { recognition.stop(); } catch (_) { /* ignore */ }
-      submitVoiceTranscript(sid, voiceSession.finalTranscript);
+      submitVoiceTranscript(sid, voiceSession.finalTranscript, false, true, true);
       return;
     }
     if (preview && voiceSession.state === 'listening') {
@@ -1186,7 +1233,7 @@ function startVoiceListening() {
       return;
     }
     if (voiceSession.finalTranscript) {
-      submitVoiceTranscript(sid, voiceSession.finalTranscript);
+      submitVoiceTranscript(sid, voiceSession.finalTranscript, false, true, true);
       return;
     }
     voiceSession.errorContext = 'mic';

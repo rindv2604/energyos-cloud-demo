@@ -810,6 +810,21 @@ async function startNewChatSession() {
   }
 }
 
+async function runExplicitRelayCommand(on) {
+  if (currentDevice() !== defaultLamp || controlDevice() !== defaultLamp) {
+    return 'Hãy chọn ổ ESP32 trước khi gửi lệnh.';
+  }
+  if (!controlKey) {
+    openControlDialog();
+    return 'Bạn hãy mở khóa điều khiển rồi gửi lại lệnh.';
+  }
+  if (state.pendingCommand) return 'Đang chờ phản hồi của lệnh trước.';
+  const sent = await sendCommand(on);
+  return sent
+    ? 'Đã gửi lệnh ' + (on ? 'bật' : 'tắt') + ' tải. Đang chờ ESP32 xác nhận.'
+    : 'Chưa gửi được lệnh. Bạn kiểm tra trạng thái ổ cắm và khóa bảo vệ nhé.';
+}
+
 async function sendChatMessage(message, confirm = false, showUser = true) {
   const value = String(message || '').trim();
   if (!value || state.chatSending) return;
@@ -827,6 +842,18 @@ async function sendChatMessage(message, confirm = false, showUser = true) {
   showPendingChatMessage();
 
   try {
+    const intent = confirm ? null : lampIntent(value);
+    if (intent !== null) {
+      const reply = await runExplicitRelayCommand(intent);
+      if (sessionSnapshot !== state.chatSessionId) return;
+      removePendingChatMessage();
+      addChatMessage('assistant', reply);
+      setAssistantHeaderStatus(state.chatProviderLabel, 'idle');
+      if (state.voiceOutput && !voiceSession.viewActive && !$('assistantPanel')?.hidden) {
+        speakChatInTextMode(reply, reply);
+      }
+      return;
+    }
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1122,20 +1149,7 @@ async function submitVoiceTranscript(sid, transcript, confirm = false, showUser 
 
   try {
     if (intent !== null) {
-      const meter = state.summary?.devices?.find(d => d.device_id === defaultLamp);
-      let reply;
-      if (currentDevice() !== defaultLamp || controlDevice() !== defaultLamp ||
-          meter?.profile?.device_type !== 'light' || state.summary?.fan?.active) {
-        reply = 'Hãy chọn ổ ESP32 trước khi nói lệnh.';
-      } else if (!controlKey) {
-        reply = 'Bạn hãy mở khóa điều khiển rồi nói lại lệnh.';
-        openControlDialog();
-      } else if (state.pendingCommand) {
-        reply = 'Đang chờ phản hồi của lệnh trước.';
-      } else {
-        const sent = await sendCommand(intent);
-        reply = sent ? 'Đã gửi lệnh ' + (intent ? 'bật' : 'tắt') + ' đèn. Đang chờ ổ cắm phản hồi.' : 'Chưa xác nhận được lệnh. Bạn kiểm tra trạng thái ổ cắm nhé.';
-      }
+      const reply = await runExplicitRelayCommand(intent);
       if (sid !== voiceSession.id || sessionSnapshot !== state.chatSessionId) return;
       voiceSession.lastReply = reply;
       addChatMessage('assistant', reply, null, value, null);
