@@ -6205,12 +6205,7 @@ footer a {
 #toggleAutoLimit[aria-pressed=true]{background:#bda9ff;color:#23173e}
 #modeNote{margin:8px 0 0}
 
-#applianceOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-#applianceOptions button,#applianceBox .limit-actions button{white-space:normal;height:auto;min-height:44px;padding:9px;line-height:1.35;border-radius:16px;justify-content:center;overflow-wrap:anywhere}
-#applianceOptions button[aria-pressed=true],#applyAppliance:enabled{background:#c1acff;color:#211536}
-#applianceBox .watt-row label{flex:1;min-width:110px}
 #ratedWatts{width:90px;font:inherit;font-size:16px;text-align:center;background:#9075ed18;color:inherit;border:1px solid #ac91ff88;border-radius:12px;padding:9px 4px}
-#applianceBox [hidden]{display:none}
 #applianceStatus{color:#e0d5ff;opacity:1}
 
 #toggleAutoLimit[hidden] { display: none; }

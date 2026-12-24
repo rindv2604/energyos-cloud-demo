@@ -1767,73 +1767,14 @@ $('resetTrip').onclick = async () => {
     renderTrip();
   }
 };
-const applianceButtons = Array.from(document.querySelectorAll('[data-appliance]'));
-const applianceNames = Object.fromEntries(applianceButtons.map(b=>[b.dataset.appliance,b.textContent]));
-let applianceChoice='', profilePending=false, seenChoice='';
-function renderAppliance(){
-  const d=limitReport(), input=$('ratedWatts');
-  const online=Math.abs(Date.now()-Date.parse(d.created_at))<35000;
-  const supported=online && d.profiles && d.auto_limit && state.summary?.web_control_enabled;
-  const editable=supported && d.relay_on===false && !d.auto_trip_latched && !profilePending && !limitPending;
-  if (seenChoice!==d.selected_kind) {
-    seenChoice=d.selected_kind;
-    applianceChoice=d.selected_kind || '';
-    input.value=d.selected_w || '';
-  }
-  for(const b of applianceButtons){
-    b.setAttribute('aria-pressed',String(b.dataset.appliance===applianceChoice));
-    b.disabled=profilePending;
-  }
-  input.disabled=!applianceChoice || profilePending;
-  const watts=Number(input.value);
-  const valid=Number.isInteger(watts) && watts>0 && watts+50<=Math.min(d.hard_w||2500,2500);
-  $('applyAppliance').disabled=!editable || !valid || !applianceChoice;
-  $('clearAppliance').hidden=!d.selected_kind || d.relay_on;
-  $('clearAppliance').disabled=!editable;
-  setText('appliancePreview',!applianceChoice ? 'Chọn thiết bị và nhập công suất đầu vào tối đa.' :
-    !valid ? 'Nhập số W nguyên dương sao cho cộng 50 W vẫn trong giới hạn firmware.' :
-    applianceNames[applianceChoice]+' · '+watts+' + 50 = '+(watts+50)+' W');
-  setText('applyAppliance',valid && applianceChoice ? 'Áp dụng '+(watts+50)+' W' : 'Áp dụng');
-  setText('applianceStatus',profilePending ? 'Đang chờ xác nhận…' :
-    !online ? 'Chờ ổ ESP32 kết nối.' : !d.profiles ? 'Cần nạp firmware hỗ trợ tải gia dụng.' :
-    !d.auto_limit ? 'Bật tự động theo tải trước khi áp dụng.' :
-    d.auto_trip_latched ? 'Relay đang khóa bảo vệ.' :
-    d.selected_kind ? applianceNames[d.selected_kind]+' · '+(d.relay_on ?
-       (d.learning?'Đang chờ 3 mẫu ổn định để lưu trên ESP32.':'Đã lưu mẫu. Tắt relay để kết thúc phiên.') :
-       'Đã chọn, relay OFF. Lựa chọn hết hạn sau 2 phút nếu chưa bật.') :
-    d.relay_on ? 'Tắt relay trước khi chọn tải khác.' :
-    'Áp dụng không bật relay. ESP32 ưu tiên mẫu đã lưu khi tự nhận diện.');
-}
-for(const b of applianceButtons) b.onclick=()=>{
-  applianceChoice=b.dataset.appliance;
-  $('ratedWatts').value=limitReport().profiles?.[applianceChoice] || '';
-  renderAppliance();
+const applianceNames = {
+  phone_charger: 'Sạc điện thoại',
+  laptop: 'Laptop',
+  desktop: 'Máy tính để bàn',
+  kettle: 'Ấm siêu tốc',
+  rice_cooker: 'Nồi cơm điện',
+  fridge: 'Tủ lạnh',
 };
-$('ratedWatts').oninput=renderAppliance;
-async function applyProfile(profile,rated_w){
-  if(profilePending || !limitReport().profiles) return;
-  profilePending=true;renderAI();
-  try{
-    const res=await fetch('/api/commands/esp32-meter-02',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:'SET_PROFILE',profile,rated_w})});
-    const sent=await res.json();
-    if(!res.ok || !sent.command_id) throw Error(sent.detail || 'Không thể lưu lựa chọn');
-    for(let n=0;n<11;n++){
-      await new Promise(resolve=>setTimeout(resolve,900));
-      const response=await fetch('/api/commands/'+encodeURIComponent(sent.command_id)+'?device_id=esp32-meter-02',{cache:'no-store'});
-      if(!response.ok) continue;
-      const ack=await response.json();
-      if(!ack.acked || ack.command_id!==sent.command_id || ack.device_id!=='esp32-meter-02') continue;
-      if(!ack.accepted || ack.relay_on!==false) throw Error('ESP32 từ chối. Kiểm tra trạng thái relay.');
-      toast(profile?'Đã chọn '+applianceNames[profile]+'. Relay vẫn OFF.':'Đã hủy lựa chọn.');
-      return;
-    }
-    throw Error('Chưa nhận được xác nhận từ ESP32.');
-  }catch(e){toast(e.message);}
-  finally{await refresh();profilePending=false;renderAI();}
-}
-$('applyAppliance').onclick=()=>applyProfile(applianceChoice,Number($('ratedWatts').value));
-$('clearAppliance').onclick=()=>applyProfile('',0);
 async function readDemoCeiling(value) {
   const endpoint = '/api/demo/ceiling';
   const response = value === undefined
@@ -1854,7 +1795,6 @@ function renderAI() {
   $('demoCeiling').hidden = !simSelected;
   if (simSelected) readDemoCeiling().catch(error => setText('demoCeilingStatus', error.message));
 
-  renderAppliance();
   renderTrip();
   const info = state.aiInfo, f = info?.forecast;
   setText('loadGuess', info?.recognition || 'Đang chờ dữ liệu');
@@ -1881,7 +1821,7 @@ function renderAI() {
     if (!limitEdit) range.value = number.value = auto ? d.manual_w : d.limit_w;
   }
   const modeBtn=$('toggleAutoLimit');
-  modeBtn.disabled=!!d.selected_kind || profilePending || !enabled || !modeSupported || !!limitPending || resettingTrip || !!d.auto_trip_latched || d.relay_on!==false;
+  modeBtn.disabled=!!d.selected_kind || !enabled || !modeSupported || !!limitPending || resettingTrip || !!d.auto_trip_latched || d.relay_on!==false;
   modeBtn.setAttribute('aria-pressed',String(auto));
   modeBtn.hidden = auto;
   modeBtn.textContent = 'Bật tự động theo tải';
@@ -2102,7 +2042,7 @@ function syncManualControlButtons() {
   const offBtn = $('offBtn');
   if (onBtn && offBtn) {
     const locked = !enabled || Boolean(pending);
-    onBtn.disabled = locked || profilePending || resettingTrip || !!limitReport().auto_trip_latched;
+    onBtn.disabled = locked || resettingTrip || !!limitReport().auto_trip_latched;
     offBtn.disabled = locked;
     onBtn.classList.toggle('is-waiting', Boolean(pending && pending.targetOn === true));
     offBtn.classList.toggle('is-waiting', Boolean(pending && pending.targetOn === false));

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=live-ceiling1">
+  <link rel="stylesheet" href="/static/style.css?v=auto-profile2">
 </head>
 <body>
   <div class="app-shell">
@@ -76,27 +76,6 @@
             <button class="outline-btn" type="button" id="toggleAutoLimit" hidden aria-pressed="false" disabled>Tự động theo tải</button>
             <p id="modeNote" role="status">Đang kiểm tra ESP32…</p>
           </div>
-          <details class="mode-box" id="applianceBox">
-            <summary style="cursor:pointer">Hiệu chỉnh theo nhãn thiết bị (tùy chọn)</summary>
-            <div id="applianceOptions" role="group" aria-label="Thiết bị gia dụng">
-              <button type="button" class="outline-btn" data-appliance="phone_charger" aria-pressed="false">Sạc điện thoại</button>
-              <button type="button" class="outline-btn" data-appliance="laptop" aria-pressed="false">Laptop</button>
-              <button type="button" class="outline-btn" data-appliance="kettle" aria-pressed="false">Ấm siêu tốc</button>
-              <button type="button" class="outline-btn" data-appliance="desktop" aria-pressed="false">Máy tính để bàn</button>
-              <button type="button" class="outline-btn" data-appliance="rice_cooker" aria-pressed="false">Nồi cơm điện</button>
-              <button type="button" class="outline-btn" data-appliance="fridge" aria-pressed="false">Tủ lạnh</button>
-            </div>
-            <div class="watt-row"><label for="ratedWatts">Công suất tối đa trên nhãn (W)</label>
-              <input id="ratedWatts" type="number" min="1" step="1" inputmode="numeric" placeholder="W" disabled>
-            </div>
-            <p id="appliancePreview"></p>
-            <div class="limit-actions">
-              <button class="outline-btn" id="applyAppliance" type="button" disabled>Áp dụng</button>
-              <button class="outline-btn" id="clearAppliance" type="button" hidden>Hủy lựa chọn</button>
-            </div>
-            <p id="applianceStatus" role="status"></p>
-            <p>Chỉ chọn một tải. Kiểm tra định mức của toàn bộ ổ và dòng khởi động trước khi dùng. Ngưỡng phần mềm không xác nhận khả năng chịu tải.</p>
-          </details>
           <div class="watt-row"><label id="limitFieldLabel" for="limitNumber">Ngưỡng thủ công</label><span><input type="number" id="limitNumber" min="1" step="1" inputmode="numeric" disabled> W</span></div>
           <input aria-label="Ngưỡng công suất (W)" id="limitRange" type="range" min="1" step="1" disabled>
           <p id="capHint"></p><p id="limitStatus" role="status">Đang chờ ESP32…</p>
@@ -359,6 +338,6 @@
     </section>
   </div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=live-ceiling1"></script>
+  <script src="/static/app.js?v=auto-profile2"></script>
 </body>
 </html>
