@@ -165,7 +165,27 @@ def vietnamese_speech(text: str = Query(min_length=1, max_length=180)) -> Respon
 
 @app.get("/api/ai/info")
 def ai_info(device_id: str = Query(""), price: float = Query(2500, ge=0, le=100000000)):
-    return insights(db, device_id or "esp32-meter-02", price)
+    meter = device_id or "esp32-meter-02"
+    result = insights(db, meter, price)
+    if meter == "esp32-meter-02":
+        record = db.one("SELECT last_state_json FROM devices WHERE device_id=?", (meter,))
+        state = json.loads(record["last_state_json"] or "{}") if record else {}
+        if state and "profiles" in state:
+            try:
+                age = (datetime.now(timezone.utc)-datetime.fromisoformat(state["created_at"].replace("Z","+00:00"))).total_seconds()
+            except (KeyError, ValueError, TypeError, AttributeError):
+                age = 999
+            if -3 <= age <= 35:
+                names = profile_registry.data.get("appliances", {})
+                chosen = state.get("selected_kind")
+                kind = state.get("load_kind")
+                if chosen in names:
+                    result.update(load_kind=chosen, recognition="Đã chọn "+names[chosen])
+                elif state.get("relay_on") and state.get("pzem_status") == "ok" and kind in names:
+                    result.update(load_kind=kind, recognition="Mẫu đo gần với "+names[kind])
+                elif not kind and result.get("load_kind"):
+                    result.update(load_kind="", recognition="Chưa nhận diện chắc chắn")
+    return result
 
 
 
@@ -587,7 +607,28 @@ def _publish_command(device_id: str, body: dict) -> dict:
     import json
     import uuid
     payload = dict(body)
-    if str(payload.get("action", "")).upper() == "RESET_PROTECTION":
+    if str(payload.get("action", "")).upper() == "SET_PROFILE":
+        key, rated = payload.get("profile"), payload.get("rated_w")
+        if (device_id != "esp32-meter-02" or set(payload) != {"action","profile","rated_w"}
+                or not isinstance(key,str) or type(rated) is not int
+                or not ((key == "" and rated == 0) or
+                        (key in profile_registry.data.get("appliances", {}) and rated >= 1))):
+            raise HTTPException(422, "Loại tải hoặc công suất không hợp lệ.")
+        record = db.one("SELECT last_state_json FROM devices WHERE device_id=?", (device_id,))
+        status = json.loads(record["last_state_json"] or "{}") if record else {}
+        now = datetime.now(timezone.utc)
+        try:
+            age = (now-datetime.fromisoformat(status["created_at"].replace("Z","+00:00"))).total_seconds()
+        except (KeyError, TypeError, ValueError, AttributeError):
+            age = 999
+        if (not -3 <= age <= 35 or "profiles" not in status or not status.get("auto_limit")
+                or status.get("relay_on") is not False or status.get("auto_trip_latched")):
+            raise HTTPException(409, "Cần ESP32 trực tuyến, chế độ tự động và relay OFF, chưa bị khóa.")
+        if key and rated + 50 > min(2500,status.get("hard_w",0)):
+            raise HTTPException(422, "Công suất cộng 50 W vượt trần firmware.")
+        payload = dict(action="SET_PROFILE", profile=key, rated_w=rated,
+                       expires_at=(now+timedelta(seconds=10)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    elif str(payload.get("action", "")).upper() == "RESET_PROTECTION":
         if device_id != "esp32-meter-02" or set(payload) != {"action", "trip_id"}:
             raise HTTPException(422, "Yêu cầu đặt lại không hợp lệ")
         record = db.one("SELECT last_state_json FROM devices WHERE device_id=?", (device_id,))

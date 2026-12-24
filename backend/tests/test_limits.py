@@ -11,13 +11,15 @@ def controller(tmp_path):
     # Run the production functions without importing the board drivers.
     tree = ast.parse((Path(__file__).parents[2]/"firmware/micropython/main.py").read_text("utf8"))
     constants = [n for n in tree.body if isinstance(n,ast.Assign) and
-                 getattr(n.targets[0],"id",None) in ("MARGIN_W","LAMP_LIMIT_W","FAN_LIMIT_W")]
+                 getattr(n.targets[0],"id",None) in ("MARGIN_W","LAMP_LIMIT_W","FAN_LIMIT_W","APPLIANCES")]
     tree.body = constants + [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in
-                 ("clear_profile","match_load","track_load","enforce_safety","reset_count","configure_limit","set_relay",
+                 ("read_profiles","choose_profile","observe_profile","clear_profile","match_load","track_load","enforce_safety","reset_count","configure_limit","set_relay",
                   "reset_ready","reset_protection","on_command")]
     import os
     clock = SimpleNamespace(ticks_ms=lambda: clock.now, ticks_diff=lambda a,b:a-b, now=0)
-    fw = dict(auto_limit=False, manual_w=900, sequence_no=1, boot_session="boot", time=clock, os=os, limit_w=900, HARD_W=2500, HARD_A=10, PERIOD=5000,
+    import json
+    fw = dict(selected_kind="",selected_at=0,selected_w=0,learning=False,window=[],learned={},
+              profile_file=str(tmp_path/"profiles.json"),json=json,auto_limit=False, manual_w=900, sequence_no=1, boot_session="boot", time=clock, os=os, limit_w=900, HARD_W=2500, HARD_A=10, PERIOD=5000,
               relay_on=True, relay=Mock(), status_led=Mock(), RELAY_ACTIVE_HIGH=False,
               limit_file=str(tmp_path/"limit"), auto_trip_latched=False,
               publish_auto_trip_alert=Mock(), publish_state=Mock(), show_alert=Mock())
@@ -248,3 +250,71 @@ def test_fan_limit_boundary(tmp_path):
     fw["time"].now+=5000
     fw["enforce_safety"](98,.45)
     assert fw["auto_trip_latched"] and not fw["relay_on"]
+
+
+def test_household_profiles(tmp_path):
+    # Synthetic only. No relay or real load is involved.
+    fw=controller(tmp_path)
+    fw['set_relay'](False)
+    assert fw['configure_limit'](900,True)
+    assert not fw['choose_profile']('unknown',50)
+    assert not fw['choose_profile']('kettle',2451)
+    for key,rated in zip(fw['APPLIANCES'],[25,65,1500,450,700,160]):
+        assert fw['choose_profile'](key,rated)
+        assert fw['limit_w']==rated+50 and not fw['relay_on']
+        fw['set_relay'](True)
+        assert not fw['choose_profile']('',0)
+        w=rated*.8
+        for i in range(3):
+            fw['time'].now+=5000
+            fw['track_load'](w,w/230,1,230)
+        assert not fw['learning'] and fw['learned'][key][0]==rated
+        fw['set_relay'](False)
+        assert not fw['selected_kind'] and fw['limit_w']==25
+    loaded=controller(tmp_path)
+    loaded['set_relay'](False)
+    loaded['read_profiles']()
+    assert len(loaded['learned'])==6
+    assert loaded['configure_limit'](900,True)
+    loaded['set_relay'](True)
+    for i in range(3):
+        loaded['time'].now+=5000
+        loaded['track_load'](52,52/230,1,230)
+    assert loaded['load_kind']=='laptop' and loaded['limit_w']==25
+    loaded['set_relay'](False)
+    assert loaded['choose_profile']('desktop',450)
+    loaded['time'].now+=121000
+    loaded['set_relay'](True)
+    assert not loaded['selected_kind'] and loaded['limit_w']==25
+
+
+def test_household_api(system,monkeypatch):
+    import json
+    from fastapi.testclient import TestClient
+    from backend.app import main
+    db,_=system
+    device='esp32-meter-02'
+    client=TestClient(main.app)
+    mqtt=Mock()
+    mqtt.publish.return_value.rc=0
+    monkeypatch.setattr(main,'db',db)
+    monkeypatch.setattr(main,'settings',SimpleNamespace(web_control_enabled=True))
+    monkeypatch.setattr(main,'bridge',SimpleNamespace(client=mqtt))
+    url='/api/commands/'+device
+    command=dict(action='SET_PROFILE',profile='laptop',rated_w=65)
+    assert client.post(url,json=command).status_code==401
+    monkeypatch.setitem(main._control_sessions,'Bearer profile-test',float('inf'))
+    client.headers['Authorization']='Bearer profile-test'
+    now=datetime.now(timezone.utc).isoformat()
+    status=dict(created_at=now,auto_limit=True,relay_on=False,profiles={},hard_w=2500)
+    db.update_device_state(device,status,now)
+    for invalid in [dict(profile='tv'),dict(rated_w=True),dict(rated_w=2451),dict(relay_on=True)]:
+        assert client.post(url,json={**command,**invalid}).status_code==422
+    mqtt.publish.assert_not_called()
+    for kind in main.profile_registry.data['appliances']:
+        assert client.post(url,json=dict(command,profile=kind)).status_code==200
+        data=json.loads(mqtt.publish.call_args.args[1])
+        assert data['profile']==kind and 'relay_on' not in data
+    db.update_device_state(device,dict(status,selected_kind='laptop',relay_on=True),now)
+    assert client.post(url,json=command).status_code==409
+    assert client.get('/api/ai/info').json()['load_kind']=='laptop'

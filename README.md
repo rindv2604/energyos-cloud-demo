@@ -2,6 +2,12 @@
 
 ESP32 đọc PZEM, xử lý ngưỡng và điều khiển relay tại chỗ. FastAPI nhận dữ liệu qua MQTT. Các mô hình phát hiện bất thường cũ chỉ lưu để tham khảo. AI hiện dùng cho nhận diện tải và dự báo điện năng.
 
+## Sáu loại tải bổ sung
+
+Sạc điện thoại, laptop, ấm siêu tốc, máy tính để bàn, nồi cơm điện và tủ lạnh dùng chung ổ ESP32. Khi relay OFF, trong chế độ tự động, chọn loại tải và nhập công suất đầu vào tối đa theo nhãn. Xem trước ngưỡng cộng 50 W rồi nhấn Áp dụng. Thao tác này không bật relay. Lựa chọn áp dụng cho lần bật tiếp theo, hết hạn sau 2 phút nếu chưa bật, kết thúc khi ngắt relay hoặc khởi động lại.
+
+ESP32 lưu trung bình 3 mẫu W, A và PF ổn định vào appliance_samples.json, một mẫu đại diện cho mỗi loại. Mẫu mới cùng loại ghi đè mẫu cũ. Không có dữ liệu huấn luyện sẵn cho sáu loại này. Gợi ý tên không làm tăng ngưỡng, cần chọn lại trước mỗi lần dùng ngưỡng riêng. Nhiều chế độ hoạt động và mức tải tương tự có thể gây nhầm lẫn. Loại tải có trong danh sách không xác nhận ổ chịu được công suất hay dòng khởi động tương ứng.
+
 ## Ngưỡng và phân tích
 
 **Tự động theo tải (thử nghiệm)**

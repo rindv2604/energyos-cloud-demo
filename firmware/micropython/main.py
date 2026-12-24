@@ -76,12 +76,89 @@ load_tick = None
 candidate_min = candidate_max = 0
 
 
+APPLIANCES = ("phone_charger", "laptop", "kettle", "desktop", "rice_cooker", "fridge")
+profile_file = "appliance_samples.json"
+selected_kind = ""
+selected_w = 0
+selected_at = 0
+learning = False
+window = []
+learned = {}
+
+
+def read_profiles():
+    try:
+        with open(profile_file) as f:
+            saved = json.loads(f.read())
+        for key in APPLIANCES:
+            row = saved.get(key)
+            if (isinstance(row, list) and len(row) == 4
+                    and all(type(x) in (int,float) and 0 < x <= 2500 for x in row)
+                    and row[1] <= row[0] and row[3] <= 1):
+                learned[key] = row
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+
+
+def choose_profile(key, watts):
+    global selected_kind, selected_w, learning, selected_at
+    if relay_on or auto_trip_latched or not auto_limit:
+        return False
+    if type(watts) is not int or not ((key == "" and watts == 0) or
+            (key in APPLIANCES and 1 <= watts <= HARD_W-MARGIN_W)):
+        return False
+    selected_at = time.ticks_ms()
+    selected_kind, selected_w = key, watts
+    learning = bool(key)
+    clear_profile()
+    reset_count()
+    return True
+
+
+def observe_profile(w, amps, pf, volts):
+    global learning
+    if not learning:
+        return
+    now = time.ticks_ms()
+    if not (1 <= w <= selected_w and 0 < amps <= HARD_A and 0 < pf <= 1
+            and volts > 0 and abs(volts*amps*pf-w) <= max(1,w*.08)):
+        window.clear()
+        return
+    if window and not 4500 <= time.ticks_diff(now,window[-1][3]) <= 6500:
+        window.clear()
+    if len(window) == 3:
+        window.pop(0)
+    window.append((w,amps,pf,now))
+    if len(window) < 3:
+        return
+    center = [sum(r[i] for r in window)/3 for i in range(3)]
+    if (center[0] < .1*selected_w or any(abs(r[0]-center[0]) > max(.5,center[0]*.05)
+            or abs(r[2]-center[2]) > .05 for r in window)):
+        return
+    record = [selected_w] + [round(x,4) for x in center]
+    try:
+        updated = dict(learned)
+        updated[selected_kind] = record
+        if learned.get(selected_kind) != record:
+            with open(profile_file+".tmp","w") as out:
+                out.write(json.dumps(updated))
+            getattr(os,"replace",os.rename)(profile_file+".tmp",profile_file)
+        learned[selected_kind] = record
+        learning = False
+    except OSError:
+        print("Profile save failed")
+
+
 def clear_profile():
     global load_kind, candidate_kind, candidate_count, load_samples, load_tick, limit_w
-    load_kind = candidate_kind = ""
+    window.clear()
+    load_kind = selected_kind
+    candidate_kind = ""
     candidate_count = load_samples = 0
     load_tick = None
     limit_w = min(25, manual_w) if auto_limit else manual_w
+    if selected_kind:
+        limit_w = selected_w + MARGIN_W
 
 
 def match_load(w, amps, pf, volts):
@@ -91,16 +168,27 @@ def match_load(w, amps, pf, volts):
         return ""
     if abs(volts * amps * pf - w) > max(1, w * .08):
         return ""
+    matched = ""
+    for key in learned:
+        rated, wp, ap, fp = learned[key]
+        if (w <= rated and abs(w-wp) <= max(.5,.08*wp)
+                and abs(amps-ap) <= max(.01,.12*ap) and abs(pf-fp) <= .06):
+            if matched:
+                return ""
+            matched = key
     if ((w-17.8)/3)**2 + ((amps-.117)/.035)**2 + ((pf-.66)/.10)**2 <= 1:
-        return "light"
+        return "" if matched else "light"
     if 39 <= w <= 49 and .16 <= amps <= .25 and .91 <= pf <= 1:
-        return "fan"
-    return ""
+        return "" if matched else "fan"
+    return matched
 
 
 def track_load(w, amps, pf, volts):
     global candidate_kind, candidate_count, load_samples, load_tick, load_kind, limit_w
     global candidate_min, candidate_max
+    if selected_kind and relay_on and not auto_trip_latched:
+        observe_profile(w,amps,pf,volts)
+        return
     if not relay_on or auto_trip_latched or (w == 0 and amps == 0):
         clear_profile()
         return
@@ -117,7 +205,7 @@ def track_load(w, amps, pf, volts):
         candidate_count = 0
         return
     if (not candidate_count or kind != candidate_kind
-            or max(w,candidate_max)-min(w,candidate_min) > 2):
+            or max(w,candidate_max)-min(w,candidate_min) > (max(2,w*.06) if kind in learned else 2)):
         candidate_count = 0
         candidate_min = candidate_max = w
     candidate_kind = kind
@@ -126,7 +214,7 @@ def track_load(w, amps, pf, volts):
     candidate_count += 1
     if candidate_count == 3:
         load_kind = kind
-        if auto_limit:
+        if auto_limit and kind in ("light","fan"):
             limit_w = min(int(HARD_W), FAN_LIMIT_W if kind == "fan" else LAMP_LIMIT_W)
 
 
@@ -139,6 +227,8 @@ def reset_count():
 
 def configure_limit(value, automatic=False):
     global manual_w, auto_limit
+    if selected_kind:
+        return False
     if type(value) is not int or not 1 <= value <= HARD_W:
         return False
     if type(automatic) is not bool or (automatic != auto_limit and (relay_on or auto_trip_latched)):
@@ -163,6 +253,7 @@ try:
         auto_limit = setting == "auto:" + str(manual_w) and HARD_W >= FAN_LIMIT_W
 except (OSError, ValueError):
     pass
+read_profiles()
 clear_profile()
 
 auto_trip_published = False
@@ -216,7 +307,11 @@ def parse_iso(value):
 
 
 def set_relay(on):
-    global relay_on
+    global relay_on, selected_kind, selected_w, learning
+    if not relay_on and on and selected_kind and time.ticks_diff(time.ticks_ms(),selected_at) >= 120000:
+        choose_profile("", 0)
+    if relay_on and not on:
+        selected_kind, selected_w, learning = "", 0, False
     if relay_on != bool(on):
         reset_count()
         clear_profile()
@@ -290,6 +385,8 @@ def publish_state():
         "auto_trip_latched": auto_trip_latched,
         "reset_supported": True, "trip_id": trip_id,
         "reset_ready": reset_ready(),
+        "selected_kind": selected_kind, "selected_w": selected_w, "learning": learning,
+        "profiles": {key: learned[key][0] for key in learned},
         "lamp_limit_w": LAMP_LIMIT_W, "fan_limit_w": FAN_LIMIT_W,
         "auto_limit": auto_limit, "manual_w": manual_w, "load_kind": load_kind,
         "limit_w": limit_w, "hard_w": HARD_W, "hard_a": HARD_A,
@@ -512,6 +609,9 @@ def on_command(data):
         accepted, reason = False, "blocked_by_auto_trip_reset_required"
     elif action == "RESET_PROTECTION":
         accepted, reason = reset_protection(data)
+    elif action == "SET_PROFILE":
+        if not choose_profile(data.get("profile"), data.get("rated_w")):
+            accepted, reason = False, "profile_not_ready"
     elif action == "SET_LIMIT":
         try:
             if not configure_limit(data.get("limit_w"), data.get("auto_limit", False)):
@@ -816,6 +916,7 @@ def read_and_publish():
     power = result["power_w"]
     energy = result["energy_kwh"]
     pf = result["pf"]
+    was_learning = learning
     old_kind = load_kind
     track_load(power, current, pf, voltage)
     was_latched = auto_trip_latched
@@ -845,7 +946,7 @@ def read_and_publish():
     }
     previous_power = power
     publish_or_spool(sample)
-    if (old_kind != load_kind or over_count or (was_latched and auto_trip_latched)) and mqtt_online:
+    if (was_learning != learning or old_kind != load_kind or over_count or (was_latched and auto_trip_latched)) and mqtt_online:
         try:
             publish_state()
         except Exception as exc:
@@ -874,6 +975,8 @@ def main():
     button_off_state = {"last": button_off.value(), "changed": time.ticks_ms(), "pressed": False}
 
     while True:
+        if selected_kind and not relay_on and time.ticks_diff(time.ticks_ms(),selected_at) >= 120000:
+            choose_profile("", 0)
         if check_button(button_on, button_on_state):
             local_relay_request(True)
         if check_button(button_off, button_off_state):

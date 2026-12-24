@@ -75,13 +75,11 @@
     "fridge": {
       "display_name": "Tủ lạnh",
       "device_type": "fridge",
-      "dataset_key": "uk_dale",
-      "dataset": "UK-DALE + hiệu chỉnh PZEM của tủ lạnh",
-      "model_path": "ai/legacy_models/device_profiles/fridge.joblib",
-      "model_version": "fridge-profile-v1",
-      "ai_enabled": true,
-      "calibration_required": true,
-      "warning": "Tủ lạnh có chu kỳ máy nén; cần học cả trạng thái bật và nghỉ."
+      "dataset_key": "pzem",
+      "dataset": "Cần thu mẫu thực trên ổ ESP32",
+      "model_version": "local-signature-v1",
+      "ai_enabled": false,
+      "calibration_required": true
     },
     "tv": {
       "display_name": "Tivi",
@@ -115,6 +113,51 @@
       "ai_enabled": true,
       "calibration_required": false,
       "warning": "Chỉ dùng cho mô phỏng; không dùng model này để đánh giá thiết bị thật."
+    },
+    "phone_charger": {
+      "display_name": "Sạc điện thoại",
+      "device_type": "phone_charger",
+      "dataset_key": "pzem",
+      "dataset": "Cần thu mẫu thực trên ổ ESP32",
+      "model_version": "local-signature-v1",
+      "ai_enabled": false,
+      "calibration_required": true
+    },
+    "laptop": {
+      "display_name": "Laptop",
+      "device_type": "laptop",
+      "dataset_key": "pzem",
+      "dataset": "Cần thu mẫu thực trên ổ ESP32",
+      "model_version": "local-signature-v1",
+      "ai_enabled": false,
+      "calibration_required": true
+    },
+    "kettle": {
+      "display_name": "Ấm siêu tốc",
+      "device_type": "kettle",
+      "dataset_key": "pzem",
+      "dataset": "Cần thu mẫu thực trên ổ ESP32",
+      "model_version": "local-signature-v1",
+      "ai_enabled": false,
+      "calibration_required": true
+    },
+    "desktop": {
+      "display_name": "Máy tính để bàn",
+      "device_type": "desktop",
+      "dataset_key": "pzem",
+      "dataset": "Cần thu mẫu thực trên ổ ESP32",
+      "model_version": "local-signature-v1",
+      "ai_enabled": false,
+      "calibration_required": true
+    },
+    "rice_cooker": {
+      "display_name": "Nồi cơm điện",
+      "device_type": "rice_cooker",
+      "dataset_key": "pzem",
+      "dataset": "Cần thu mẫu thực trên ổ ESP32",
+      "model_version": "local-signature-v1",
+      "ai_enabled": false,
+      "calibration_required": true
     }
   },
   "devices": {
@@ -130,6 +173,13 @@
       "rated_power_w": 245,
       "calibration_status": "ready"
     }
+  },
+  "appliances": {
+    "phone_charger": "Sạc điện thoại",
+    "laptop": "Laptop",
+    "kettle": "Ấm siêu tốc",
+    "desktop": "Máy tính để bàn",
+    "rice_cooker": "Nồi cơm điện",
+    "fridge": "Tủ lạnh"
   }
 }
-
