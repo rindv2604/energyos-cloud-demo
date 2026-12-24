@@ -8,6 +8,7 @@ import json
 import os
 import time
 import ubinascii
+import _thread
 
 import network
 import ntptime
@@ -343,6 +344,8 @@ last_error = False
 last_alert = False
 last_alert_id = ""
 last_mqtt_attempt = 0
+mqtt_connecting = False
+mqtt_ready = None
 last_mqtt_ping = 0
 last_state_at = 0
 pzem_status = "waiting" if USE_PZEM else "disabled"
@@ -760,21 +763,12 @@ def disconnect_mqtt(reason="unknown"):
     render()
 
 
-def connect_mqtt():
-    global client, mqtt_online, last_mqtt_attempt, last_mqtt_ping
-    # DNS, TLS and subscription setup can block the measurement loop.
-    if (relay_on and over_count) or not wifi.isconnected():
-        return
-    # Do not create a second client every retry interval while the current
-    # session is healthy.  Reconnecting with the same MQTT client ID makes
-    # Mosquitto take over the previous session and drops incoming commands.
-    if mqtt_online and client is not None:
-        return
-    if time.ticks_diff(time.ticks_ms(), last_mqtt_attempt) < 5000:
-        return
-    last_mqtt_attempt = time.ticks_ms()
+def connect_mqtt_worker():
+    global mqtt_connecting, mqtt_ready
     candidate = None
     try:
+        if not wifi.isconnected() and not connect_wifi():
+            return
         ensure_dns()
         ca = None
         if globals().get('MQTT_TLS', False):
@@ -795,19 +789,45 @@ def connect_mqtt():
         candidate.subscribe(mqtt_topic("measurement_ack"), qos=1)
         candidate.subscribe(mqtt_topic("alert"), qos=1)
         candidate.set_io_timeout(0.25)
-        client = candidate
+        mqtt_ready = candidate
+        candidate = None
+    except Exception as exc:
+        print("MQTT connect failed:", exc)
+    finally:
+        try:
+            if candidate is not None:
+                candidate.close()
+        finally:
+            mqtt_connecting = False
+
+
+def connect_mqtt():
+    global client, mqtt_online, last_mqtt_attempt, last_mqtt_ping
+    global mqtt_connecting, mqtt_ready
+    if mqtt_online or mqtt_connecting:
+        return
+    if mqtt_ready is not None:
+        client, mqtt_ready = mqtt_ready, None
         mqtt_online = True
         last_mqtt_ping = time.ticks_ms()
         print("MQTT connected to {}:{}".format(MQTT_HOST, MQTT_PORT))
-        publish_state()
-        publish_auto_trip_alert()
-        render()
+        try:
+            publish_state()
+            publish_auto_trip_alert()
+        except Exception as exc:
+            disconnect_mqtt(str(exc))
+        return
+    now = time.ticks_ms()
+    if time.ticks_diff(now, last_mqtt_attempt) < 5000:
+        return
+    last_mqtt_attempt = now
+    mqtt_connecting = True
+    try:
+        _thread.stack_size(8192)
+        _thread.start_new_thread(connect_mqtt_worker, ())
     except Exception as exc:
-        mqtt_online = False
-        client = None
-        if candidate is not None:
-            candidate.close()
-        print("MQTT connect failed:", exc)
+        mqtt_connecting = False
+        print("MQTT worker unavailable:", exc)
 
 
 def poll_mqtt():
@@ -887,8 +907,6 @@ def connect_wifi():
             return False
     deadline = time.ticks_add(time.ticks_ms(), 15000)
     while not wifi.isconnected() and time.ticks_diff(deadline, time.ticks_ms()) > 0:
-        if USE_PZEM and time.ticks_diff(time.ticks_ms(), last_sample_at) >= PERIOD:
-            read_and_publish()
         time.sleep_ms(250)
     if wifi.isconnected():
         print("Wi-Fi connected:", wifi.ifconfig())
@@ -1050,7 +1068,6 @@ def main():
     print("EnergyOS MicroPython meter", DEVICE_ID)
     print("MQTT {}:{}; PZEM RX={} TX={}".format(MQTT_HOST, MQTT_PORT, PZEM_RX_PIN, PZEM_TX_PIN))
     last_sample_at = time.ticks_add(time.ticks_ms(), -PERIOD)
-    connect_wifi()
     button_on_state = {"last": button_on.value(), "changed": time.ticks_ms(), "pressed": False}
     button_off_state = {"last": button_off.value(), "changed": time.ticks_ms(), "pressed": False}
 
@@ -1064,14 +1081,11 @@ def main():
 
         if USE_PZEM and time.ticks_diff(time.ticks_ms(), last_sample_at) >= PERIOD:
             read_and_publish()
-        if not wifi.isconnected():
+        if mqtt_online and not wifi.isconnected():
             disconnect_mqtt("wifi_lost")
-            if not relay_on or not over_count:
-                connect_wifi()
-        else:
-            connect_mqtt()
-            poll_mqtt()
-            flush_spool()
+        connect_mqtt()
+        poll_mqtt()
+        flush_spool()
 
         if not USE_PZEM:
             report_pzem_disabled()

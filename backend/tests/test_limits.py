@@ -363,20 +363,17 @@ def test_rf_cannot_bypass_trip(tmp_path):
 
 def test_broker_reconnect_does_not_interrupt_trip(tmp_path):
     fw = controller(tmp_path)
+    worker = Mock()
     fw.update(auto_limit=True, manual_w=50, mqtt_online=False, client=None,
-              wifi=Mock(), last_mqtt_attempt=-5000)
+              mqtt_connecting=False, mqtt_ready=None, last_mqtt_attempt=-5000,
+              _thread=worker, connect_mqtt_worker=Mock())
     fw["clear_profile"]()
     for expected in range(1, 6):
         fw["time"].now += 5000
+        fw["connect_mqtt"]()
         fw["enforce_safety"](100, 0.5)
         if expected < 5:
-            fw["connect_mqtt"]()
-            fw["wifi"].isconnected.assert_not_called()
             assert fw["relay_on"] and fw["over_count"] == expected
+    worker.start_new_thread.assert_called_once_with(fw["connect_mqtt_worker"], ())
     assert fw["auto_trip_latched"] and not fw["relay_on"]
     assert "5 mau" in fw["trip_message"]
-
-    fw.update(relay_on=True, over_count=0)
-    fw["wifi"].isconnected.return_value = False
-    fw["connect_mqtt"]()
-    fw["wifi"].isconnected.assert_called_once()
