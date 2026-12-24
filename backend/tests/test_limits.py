@@ -200,7 +200,7 @@ def test_auto_profile(tmp_path):
     assert (tmp_path/"limit").read_text()=="auto:15"
     assert fw["limit_w"]==15
     assert fw["configure_limit"](100, True)
-    assert fw["auto_limit"] and fw["limit_w"]==25
+    assert fw["auto_limit"] and fw["limit_w"]==100
     def measure(w,a,pf,n):
         for _ in range(n):
             fw["time"].now+=5000
@@ -209,12 +209,13 @@ def test_auto_profile(tmp_path):
     for w,a,pf in [(41.1,.186,.96),(47,.213,.96)]:
         fw["set_relay"](True)
         measure(w,a,pf,2)
-        assert fw["limit_w"]==25
+        assert fw["over_count"] == 0
+        assert fw["limit_w"]==100
         measure(w,a,pf,10)
         assert fw["load_kind"]=="fan" and fw["limit_w"]==97 and fw["over_count"]==0
         assert not fw["configure_limit"](15,False)
         fw["set_relay"](False)
-        assert fw["limit_w"]==25 and not fw["load_kind"]
+        assert fw["limit_w"]==100 and not fw["load_kind"]
     fw["set_relay"](True)
     measure(18,.12,.66,3)
     assert fw["limit_w"]==70 and fw["load_kind"]=="light"
@@ -273,7 +274,7 @@ def test_household_profiles(tmp_path):
             fw['track_load'](w,w/230,1,230)
         assert not fw['learning'] and fw['learned'][key][0]==rated
         fw['set_relay'](False)
-        assert not fw['selected_kind'] and fw['limit_w']==25
+        assert not fw['selected_kind'] and fw['limit_w']==900
     loaded=controller(tmp_path)
     loaded['set_relay'](False)
     loaded['read_profiles']()
@@ -288,7 +289,7 @@ def test_household_profiles(tmp_path):
     assert loaded['choose_profile']('desktop',450)
     loaded['time'].now+=121000
     loaded['set_relay'](True)
-    assert not loaded['selected_kind'] and loaded['limit_w']==25
+    assert not loaded['selected_kind'] and loaded['limit_w']==900
 
 
 def test_household_api(system,monkeypatch):
@@ -332,13 +333,13 @@ def test_household_rf(tmp_path):
         ("kettle",[1808,1793,1789,1791,1789],900),
         ("fridge",[75,73,73,73,73],186),
         ("rice_cooker",[976,975,974,974,976],900),
-        ("",[2]*5,25),
+        ("",[2]*5,900),
     ]:
         fw=controller(tmp_path)
         fw["auto_limit"]=True
         fw["clear_profile"]()
         for i,w in enumerate(values):
-            assert fw["limit_w"]==25 and not fw["load_kind"]
+            assert fw["limit_w"]==900 and not fw["load_kind"]
             fw["time"].now+=5000
             fw["track_load"](w,w/230,1,230)
         assert fw["load_kind"]==kind and fw["limit_w"]==limit

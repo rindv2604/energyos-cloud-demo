@@ -166,7 +166,7 @@ def clear_profile():
     candidate_kind = ""
     candidate_count = load_samples = 0
     load_tick = None
-    limit_w = min(25, manual_w) if auto_limit else manual_w
+    limit_w = manual_w
     if selected_kind:
         limit_w = min(manual_w, selected_w + MARGIN_W)
 
@@ -305,7 +305,7 @@ def configure_limit(value, automatic=False):
         manual_w = value
         auto_limit = automatic
         if automatic and relay_on:
-            reference_limit = 25
+            reference_limit = manual_w
             if load_kind == "light":
                 reference_limit = LAMP_LIMIT_W
             elif load_kind == "fan":
@@ -463,7 +463,7 @@ def publish_state():
         "selected_kind": selected_kind, "selected_w": selected_w, "learning": learning,
         "profiles": {key: learned[key][0] for key in learned},
         "lamp_limit_w": LAMP_LIMIT_W, "fan_limit_w": FAN_LIMIT_W,
-        "auto_cap_edit": True, "auto_cap_live": True, "rf_version": 1, "rf_score": rf_score,
+        "auto_cap_edit": True, "auto_cap_live": True, "auto_cap_startup": True, "rf_version": 1, "rf_score": rf_score,
         "auto_limit": auto_limit, "manual_w": manual_w, "load_kind": load_kind,
         "limit_w": limit_w, "hard_w": HARD_W, "hard_a": HARD_A,
         "over_count": over_count, "trip_reason": trip_message,

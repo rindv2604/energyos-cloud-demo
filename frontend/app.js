@@ -2255,7 +2255,7 @@ function renderAI() {
   setText('limitFieldLabel', auto ? 'Mức trần tự động' : 'Ngưỡng thủ công');
   setText('capHint', auto ? (!d.auto_cap_edit ? 'Cần nạp firmware mới để chỉnh mức trần ngay trong chế độ tự động.' :
     d.auto_cap_live ? 'Có thể lưu mức trần khi relay đang ON.' : 'Tắt relay trước khi lưu mức trần mới.') : '');
-  const guide=auto ? rfNote + 'Tự động · '+levels+'. Khi chưa rõ tải dùng '+Math.min(d.manual_w,25)+' W.' :
+  const guide=auto ? rfNote + 'Tự động · '+levels+'. Khi chưa rõ tải dùng '+(d.auto_cap_startup ? d.manual_w : Math.min(d.manual_w,25))+' W.' :
     'Thủ công. Nếu bật tự động, ngưỡng sau nhận diện sẽ là '+levels+'.';
   setText('modeNote',d.selected_kind ? 'Ngưỡng theo tải đã chọn · '+d.limit_w+' W.' : !supported ? 'Chọn ổ thật và chờ kết nối.' : !modeSupported ? 'Cần nạp firmware nhận diện tải.' :
     guide + (d.relay_on || d.auto_trip_latched ? ' Chỉ đổi chế độ khi relay OFF và không bị khóa.' : ' Đổi tải khi relay OFF.'));
