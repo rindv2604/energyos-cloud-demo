@@ -17,6 +17,8 @@ class CloudDemoMeter(LiveMqttMeter):
     def __init__(self, ingestor: BackendIngestor) -> None:
         super().__init__("localhost", 1883, "esp32-meter-sim-02", 5, "realistic", 75, 2500, 12, 10)
         self.ingestor = ingestor
+        self.stop_event = Event()
+        self.worker = Thread(target=self.run_demo, name="energyos-demo-meter", daemon=True)
         self.ceiling_lock = Lock()
         self.ceiling = 300
         self.over_count = 0
@@ -43,8 +45,6 @@ class CloudDemoMeter(LiveMqttMeter):
                 self.publish_state()
         return voltage, current, power, startup
 
-        self.stop_event = Event()
-        self.worker = Thread(target=self.run_demo, name="energyos-demo-meter", daemon=True)
 
     def publish(self, kind: str, payload: dict) -> None:
         self.ingestor.handle(self.mqtt_topic(kind), json.dumps(payload))
