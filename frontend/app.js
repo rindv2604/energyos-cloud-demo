@@ -2216,8 +2216,10 @@ function renderAI() {
   modeBtn.disabled=!enabled || !modeSupported || !!limitPending || resettingTrip || !!d.auto_trip_latched || d.relay_on!==false;
   modeBtn.setAttribute('aria-pressed',String(auto));
   modeBtn.textContent=auto ? 'Tự động · Chuyển về thủ công' : 'Bật tự động theo tải';
-  const guide=auto ? 'Tự động · Đèn 25 W · Quạt 100 W. Khi chưa rõ tải dùng '+Math.min(d.manual_w,25)+' W.' :
-    'Thủ công. Bật tự động để áp dụng 25 W cho đèn và 100 W cho quạt khi nhận diện được.';
+  const levels=d.lamp_limit_w && d.fan_limit_w ?
+    'Đèn '+d.lamp_limit_w+' W · Quạt '+d.fan_limit_w+' W' : 'Chờ thông số từ firmware mới';
+  const guide=auto ? 'Tự động · '+levels+'. Khi chưa rõ tải dùng '+Math.min(d.manual_w,25)+' W.' :
+    'Thủ công. Nếu bật tự động, ngưỡng sau nhận diện sẽ là '+levels+'.';
   setText('modeNote',!supported ? 'Chọn ổ thật và chờ kết nối.' : !modeSupported ? 'Cần nạp firmware nhận diện tải.' :
     guide + (d.relay_on || d.auto_trip_latched ? ' Chỉ đổi chế độ khi relay OFF và không bị khóa.' : ' Đổi tải khi relay OFF.'));
   if(auto){limitEdit=false;range.value=number.value=d.limit_w;}

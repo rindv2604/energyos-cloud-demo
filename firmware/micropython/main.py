@@ -64,6 +64,10 @@ trip_id = ""
 limit_file = "power_limit.txt"
 manual_w = limit_w
 auto_limit = False
+# User-selected maximum load plus a fixed margin in watts.
+MARGIN_W = 50
+LAMP_LIMIT_W = 20 + MARGIN_W
+FAN_LIMIT_W = 47 + MARGIN_W
 load_kind = ""
 candidate_kind = ""
 candidate_count = 0
@@ -123,7 +127,7 @@ def track_load(w, amps, pf, volts):
     if candidate_count == 3:
         load_kind = kind
         if auto_limit:
-            limit_w = min(int(HARD_W), 100 if kind == "fan" else 25)
+            limit_w = min(int(HARD_W), FAN_LIMIT_W if kind == "fan" else LAMP_LIMIT_W)
 
 
 
@@ -139,7 +143,7 @@ def configure_limit(value, automatic=False):
         return False
     if type(automatic) is not bool or (automatic != auto_limit and (relay_on or auto_trip_latched)):
         return False
-    if automatic and (value != manual_w or HARD_W < 100):
+    if automatic and (value != manual_w or HARD_W < FAN_LIMIT_W):
         return False
     if value != manual_w or automatic != auto_limit:
         with open(limit_file + ".tmp", "w") as out:
@@ -156,7 +160,7 @@ try:
     with open(limit_file) as saved:
         setting = saved.read().strip()
         manual_w = max(1, min(int(HARD_W), int(setting.split(":")[-1])))
-        auto_limit = setting == "auto:" + str(manual_w) and HARD_W >= 100
+        auto_limit = setting == "auto:" + str(manual_w) and HARD_W >= FAN_LIMIT_W
 except (OSError, ValueError):
     pass
 clear_profile()
@@ -286,6 +290,7 @@ def publish_state():
         "auto_trip_latched": auto_trip_latched,
         "reset_supported": True, "trip_id": trip_id,
         "reset_ready": reset_ready(),
+        "lamp_limit_w": LAMP_LIMIT_W, "fan_limit_w": FAN_LIMIT_W,
         "auto_limit": auto_limit, "manual_w": manual_w, "load_kind": load_kind,
         "limit_w": limit_w, "hard_w": HARD_W, "hard_a": HARD_A,
         "over_count": over_count, "trip_reason": trip_message,

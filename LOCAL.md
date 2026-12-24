@@ -7,7 +7,7 @@ ESP32 đọc PZEM, xử lý ngưỡng và điều khiển relay tại chỗ. Fas
 **Tự động theo tải (thử nghiệm)**
 
 - Chọn ổ ESP32 thật, tắt relay, mở khóa điều khiển và nhấn Bật tự động theo tải. Chế độ và ngưỡng thủ công được lưu trên bo. Chuyển về thủ công để dùng lại ngưỡng đã lưu.
-- Sau khi tải bắt đầu tiêu thụ, ESP32 xét 3 mẫu liên tiếp có độ chênh tối đa 2 W trong 5 mẫu đầu. Hồ sơ đèn 18 W dùng ngưỡng 25 W. Hồ sơ quạt dùng 100 W, với điều kiện 39–49 W, 0,16–0,25 A, PF 0,91–1 và số đo nhất quán. Mới có mẫu quạt thật ở số 1 khoảng 41 W. Vùng gần 47 W là ngoại suy. Đây là nhận diện theo đặc trưng điện, có thể nhầm tải khác.
+- Sau khi tải bắt đầu tiêu thụ, ESP32 xét 3 mẫu liên tiếp có độ chênh tối đa 2 W trong 5 mẫu đầu. Ngưỡng bằng công suất tối đa khai báo cộng 50 W. Đèn dùng 20 + 50 = 70 W. Quạt dùng 47 + 50 = 97 W, với điều kiện 39–49 W, 0,16–0,25 A, PF 0,91–1 và số đo nhất quán. Mới có mẫu quạt thật ở số 1 khoảng 41 W. Vùng gần 47 W là ngoại suy. Đây là nhận diện theo đặc trưng điện, có thể nhầm tải khác.
 - Khi chưa nhận diện, ngưỡng tự động là giá trị nhỏ hơn giữa ngưỡng thủ công và 25 W. Không tự nâng ngưỡng lần nữa trong cùng phiên. Tắt relay trước khi đổi tải. Không dùng chế độ này thay bảo vệ phần cứng. Chỉ một ổ vật lý, tên hiển thị thay đổi theo tải, không thay đổi đích MQTT.
 
 

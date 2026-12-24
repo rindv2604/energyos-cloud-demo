@@ -10,7 +10,9 @@ from backend.app.insights import identify, insights, VN
 def controller(tmp_path):
     # Run the production functions without importing the board drivers.
     tree = ast.parse((Path(__file__).parents[2]/"firmware/micropython/main.py").read_text("utf8"))
-    tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in
+    constants = [n for n in tree.body if isinstance(n,ast.Assign) and
+                 getattr(n.targets[0],"id",None) in ("MARGIN_W","LAMP_LIMIT_W","FAN_LIMIT_W")]
+    tree.body = constants + [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in
                  ("clear_profile","match_load","track_load","enforce_safety","reset_count","configure_limit","set_relay",
                   "reset_ready","reset_protection","on_command")]
     import os
@@ -204,16 +206,18 @@ def test_auto_profile(tmp_path):
         measure(w,a,pf,2)
         assert fw["limit_w"]==15
         measure(w,a,pf,10)
-        assert fw["load_kind"]=="fan" and fw["limit_w"]==100 and fw["over_count"]==0
+        assert fw["load_kind"]=="fan" and fw["limit_w"]==97 and fw["over_count"]==0
         assert not fw["configure_limit"](15,False)
         fw["set_relay"](False)
         assert fw["limit_w"]==15 and not fw["load_kind"]
     fw["set_relay"](True)
     measure(18,.12,.66,3)
-    assert fw["limit_w"]==25 and fw["load_kind"]=="light"
-    measure(47,.213,.96,9)
-    assert fw["limit_w"]==25 and fw["over_count"]==9
-    measure(47,.213,.96,1)
+    assert fw["limit_w"]==70 and fw["load_kind"]=="light"
+    measure(70,.32,.95,10)
+    assert fw["over_count"]==0
+    measure(71,.325,.95,9)
+    assert fw["limit_w"]==70 and fw["over_count"]==9
+    measure(71,.325,.95,1)
     assert fw["auto_trip_latched"] and not fw["relay_on"]
 
 
@@ -229,3 +233,18 @@ def test_mismatch_and_manual(tmp_path):
             fw["track_load"](w,a,pf,230)
             fw["enforce_safety"](w,a)
         assert fw["auto_trip_latched"] and fw["limit_w"]==15 and not fw["relay_on"]
+
+
+def test_fan_limit_boundary(tmp_path):
+    fw=controller(tmp_path)
+    fw["set_relay"](False)
+    assert fw["configure_limit"](50) and fw["configure_limit"](50,True)
+    fw["set_relay"](True)
+    for w in [47]*3+[97]*10+[98]*9:
+        fw["time"].now+=5000
+        fw["track_load"](w,w/(230*.96),.96,230)
+        fw["enforce_safety"](w,w/(230*.96))
+    assert fw["limit_w"]==97 and fw["over_count"]==9 and fw["relay_on"]
+    fw["time"].now+=5000
+    fw["enforce_safety"](98,.45)
+    assert fw["auto_trip_latched"] and not fw["relay_on"]
