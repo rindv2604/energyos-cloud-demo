@@ -825,6 +825,18 @@ async function runExplicitRelayCommand(on) {
     : 'Chưa gửi được lệnh. Bạn kiểm tra trạng thái ổ cắm và khóa bảo vệ nhé.';
 }
 
+async function dispatchRelayDraft(draft, sessionId) {
+  const response = await controlFetch(`/api/chat/drafts/${encodeURIComponent(draft.draft_id)}/confirm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ session_id: sessionId }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.detail || 'Không gửi được lệnh relay.');
+  pollChatDraftAck(result.command_id, result.device_id, result.relay_on, result.display_name, null, sessionId);
+  return result.message;
+}
+
 async function sendChatMessage(message, confirm = false, showUser = true) {
   const value = String(message || '').trim();
   if (!value || state.chatSending) return;
@@ -871,10 +883,13 @@ async function sendChatMessage(message, confirm = false, showUser = true) {
 
     if (data.session_id) state.chatSessionId = data.session_id;
     removePendingChatMessage();
-    const reply = data.reply || 'Chưa có câu trả lời.';
-    const ttsText = data.tts_text || '';
-    const action = data.requires_confirmation ? data.action : null;
-    const draft = data.requires_confirmation ? data.draft : null;
+    const relayDraft = data.draft?.kind === 'relay';
+    const reply = relayDraft ? await dispatchRelayDraft(data.draft, state.chatSessionId)
+      : data.reply || 'Chưa có câu trả lời.';
+    if (state.chatSessionId !== (data.session_id || sessionSnapshot)) return;
+    const ttsText = relayDraft ? reply : data.tts_text || '';
+    const action = !relayDraft && data.requires_confirmation ? data.action : null;
+    const draft = !relayDraft && data.requires_confirmation ? data.draft : null;
     addChatMessage('assistant', reply, action, value, draft);
 
     state.chatProviderLabel = formatProviderLabel(data.provider);
@@ -1175,12 +1190,20 @@ async function submitVoiceTranscript(sid, transcript, confirm = false, showUser 
     if (sid !== voiceSession.id || sessionSnapshot !== state.chatSessionId) return;
 
     if (data.session_id) state.chatSessionId = data.session_id;
-    const repeatRelay = !confirm && data.requires_confirmation &&
-      (data.draft?.kind === 'relay' || (!data.draft && data.action?.type === 'relay'));
-    const reply = repeatRelay ? 'Bạn nói lại “bật đèn” hoặc “tắt đèn” nhé. Mình chưa gửi lệnh.' : data.reply || 'Chưa có câu trả lời.';
-    const ttsText = repeatRelay ? reply : data.tts_text || '';
-    const action = !repeatRelay && data.requires_confirmation ? data.action : null;
-    const draft = !repeatRelay && data.requires_confirmation ? data.draft : null;
+    const relayDraft = data.draft?.kind === 'relay';
+    let reply = data.reply || 'Chưa có câu trả lời.';
+    if (relayDraft) {
+      if (finalMic && voiceSession.viewActive && !voiceSession.manualCancel && lastLampVoiceSession !== sid) {
+        lastLampVoiceSession = sid;
+        reply = await dispatchRelayDraft(data.draft, state.chatSessionId);
+        if (sid !== voiceSession.id || state.chatSessionId !== (data.session_id || sessionSnapshot)) return;
+      } else {
+        reply = 'Hãy nói lệnh bật hoặc tắt tải bằng micro.';
+      }
+    }
+    const ttsText = relayDraft ? reply : data.tts_text || '';
+    const action = !relayDraft && data.requires_confirmation ? data.action : null;
+    const draft = !relayDraft && data.requires_confirmation ? data.draft : null;
     voiceSession.lastReply = reply;
     voiceSession.lastTtsText = ttsText;
     voiceSession.lastAction = action;

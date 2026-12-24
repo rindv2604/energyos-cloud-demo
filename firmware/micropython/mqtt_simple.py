@@ -6,6 +6,7 @@ the files can be uploaded directly with Thonny.
 """
 
 import gc
+import time
 import struct
 import usocket as socket
 
@@ -136,7 +137,7 @@ class MQTTClient:
         packet = struct.pack("!H", pid) + self._pack_string(topic) + bytes((qos,))
         self.sock.write(b"\x82" + self._encode_remaining(len(packet)) + packet)
         packet_type, data = self._read_packet()
-        if packet_type != 0x90 or len(data) < 3 or data[0:2] != struct.pack("!H", pid):
+        if packet_type != 0x90 or len(data) != 3 or data[0:2] != struct.pack("!H", pid) or data[2] not in (0, 1):
             raise MQTTException("MQTT subscription failed")
 
     def _read_remaining(self):
@@ -160,10 +161,18 @@ class MQTTClient:
             raise OSError("MQTT socket closed")
         packet_type = first[0]
         remaining = self._read_remaining()
-        data = self.sock.read(remaining) if remaining else b""
-        if len(data) != remaining:
-            raise OSError("incomplete MQTT packet")
-        return packet_type, data
+        if remaining > 8192:
+            raise MQTTException("MQTT packet too large")
+        deadline = time.ticks_add(time.ticks_ms(), int(self.io_timeout * 1000))
+        data = bytearray()
+        while len(data) < remaining:
+            if time.ticks_diff(deadline, time.ticks_ms()) <= 0:
+                raise OSError("MQTT packet read timeout")
+            chunk = self.sock.read(remaining - len(data))
+            if not chunk:
+                raise OSError("incomplete MQTT packet")
+            data.extend(chunk)
+        return packet_type, bytes(data)
 
     def wait_msg(self):
         packet_type, data = self._read_packet()

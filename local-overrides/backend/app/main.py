@@ -599,6 +599,8 @@ def _publish_command(device_id: str, body: dict) -> dict:
                 raise HTTPException(409, "Cần nạp firmware hỗ trợ chỉnh mức trần tự động.")
         payload = dict(action="SET_LIMIT", limit_w=value, auto_limit=automatic,
                        expires_at=(datetime.now(timezone.utc)+timedelta(seconds=15)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    if str(payload.get("action", "")).upper() in ("ON", "OFF", "SET_RELAY"):
+        payload["expires_at"] = (datetime.now(timezone.utc) + timedelta(seconds=8)).strftime("%Y-%m-%dT%H:%M:%SZ")
     payload.setdefault("command_id", str(uuid.uuid4()))
     try:
         if not bridge.client.is_connected():
