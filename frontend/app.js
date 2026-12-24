@@ -2239,7 +2239,8 @@ function renderAI() {
   }
   if (supported) {
     range.max = number.max = d.hard_w;
-    if (!limitEdit) range.value = number.value = auto ? d.manual_w : d.limit_w;
+    const recognized = fresh && d.relay_on === true && d.pzem_status === 'ok' && !!d.load_kind;
+    if (!limitEdit) range.value = number.value = auto && !recognized ? d.manual_w : d.limit_w;
   }
   const modeBtn=$('toggleAutoLimit');
   modeBtn.disabled=!!d.selected_kind || !enabled || !modeSupported || !!limitPending || resettingTrip || !!d.auto_trip_latched || d.relay_on!==false;
@@ -2254,7 +2255,7 @@ function renderAI() {
     : 'Tự nhận diện 6 loại gia dụng. ')+'Ngưỡng tham khảo cộng 50 W, tối đa '+d.manual_w+' W. ' : '';
   setText('limitFieldLabel', auto ? 'Mức trần tự động' : 'Ngưỡng thủ công');
   setText('capHint', auto ? (!d.auto_cap_edit ? 'Cần nạp firmware mới để chỉnh mức trần ngay trong chế độ tự động.' :
-    d.auto_cap_live ? 'Có thể lưu mức trần khi relay đang ON.' : 'Tắt relay trước khi lưu mức trần mới.') : '');
+    d.auto_cap_live ? 'Trần đã lưu '+d.manual_w+' W. Ô nhập hiện ngưỡng áp dụng khi đã nhận diện. Có thể nhập và lưu trần mới khi relay ON.' : 'Tắt relay trước khi lưu mức trần mới.') : '');
   const guide=auto ? rfNote + 'Tự động · '+levels+'. Khi chưa rõ tải dùng '+(d.auto_cap_startup ? d.manual_w : Math.min(d.manual_w,25))+' W.' :
     'Thủ công. Nếu bật tự động, ngưỡng sau nhận diện sẽ là '+levels+'.';
   setText('modeNote',d.selected_kind ? 'Ngưỡng theo tải đã chọn · '+d.limit_w+' W.' : !supported ? 'Chọn ổ thật và chờ kết nối.' : !modeSupported ? 'Cần nạp firmware nhận diện tải.' :
