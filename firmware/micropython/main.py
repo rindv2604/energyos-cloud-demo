@@ -564,25 +564,23 @@ def spool(data):
 
 
 def remove_spooled(sample_id):
-    global spool_inflight
-    spool_inflight.discard(sample_id)
+    if sample_id not in spool_inflight:
+        return
     try:
         with open(SPOOL_FILE, "r") as source:
-            lines = source.readlines()
-        with open(SPOOL_FILE + ".tmp", "w") as target:
-            for line in lines:
-                try:
-                    if json.loads(line).get("sample_id") != sample_id:
-                        target.write(line)
-                except Exception:
+            with open(SPOOL_FILE + ".tmp", "w") as target:
+                for line in source:
+                    try:
+                        if json.loads(line).get("sample_id") == sample_id:
+                            continue
+                    except ValueError:
+                        pass
                     target.write(line)
-        try:
-            os.remove(SPOOL_FILE)
-        except OSError:
-            pass
         os.rename(SPOOL_FILE + ".tmp", SPOOL_FILE)
-    except OSError:
-        pass
+    except OSError as exc:
+        print("Spool cleanup deferred:", exc)
+    finally:
+        spool_inflight.discard(sample_id)
 
 
 def flush_spool():
@@ -590,35 +588,23 @@ def flush_spool():
         return
     if time.ticks_diff(time.ticks_ms(), last_spool_flush) < 1000:
         return
+    if spool_inflight and time.ticks_diff(time.ticks_ms(), last_spool_flush) < 10000:
+        return
+    spool_inflight.clear()
     globals()["last_spool_flush"] = time.ticks_ms()
     try:
         with open(SPOOL_FILE, "r") as file:
-            lines = file.readlines()
-        sent = 0
-        for line in lines:
-            if sent >= 12:
-                break
-            try:
-                data = json.loads(line)
-            except Exception as exc:
-                # A damaged old spool entry must not take down the live MQTT
-                # connection used by relay control.  Ignore only that line;
-                # valid queued telemetry can still be delivered.
-                print("Spool malformed entry skipped:", exc)
-                continue
-            try:
+            for line in file:
+                try:
+                    data = json.loads(line)
+                except ValueError:
+                    continue
                 sample_id = data.get("sample_id")
-                if not sample_id or sample_id in spool_inflight:
+                if not sample_id:
                     continue
                 data["is_backfill"] = True
                 client.publish(mqtt_topic("measurement"), json.dumps(data), qos=0)
                 spool_inflight.add(sample_id)
-                sent += 1
-            except Exception as exc:
-                # A transient socket error is handled by the normal MQTT
-                # polling/reconnect path.  Do not tear down the client from
-                # inside the spool loop and thereby lose relay commands.
-                print("Spool publish deferred:", exc)
                 return
     except OSError:
         return
