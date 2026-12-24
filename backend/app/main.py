@@ -660,8 +660,8 @@ def _publish_command(device_id: str, body: dict) -> dict:
         if automatic or status.get("auto_limit"):
             if "auto_limit" not in status or status.get("relay_on") is not False or status.get("auto_trip_latched"):
                 raise HTTPException(409, "Cập nhật firmware rồi tắt tải và kiểm tra khóa bảo vệ.")
-            if automatic and (value != status.get("manual_w") or status["hard_w"] < 97):
-                raise HTTPException(409, "Kiểm tra lại ngưỡng đã lưu trên ESP32.")
+            if automatic and value != status.get("manual_w") and not status.get("auto_cap_edit"):
+                raise HTTPException(409, "Cần nạp firmware hỗ trợ chỉnh mức trần tự động.")
         payload = dict(action="SET_LIMIT", limit_w=value, auto_limit=automatic,
                        expires_at=(datetime.now(timezone.utc)+timedelta(seconds=15)).strftime("%Y-%m-%dT%H:%M:%SZ"))
     payload.setdefault("command_id", str(uuid.uuid4()))

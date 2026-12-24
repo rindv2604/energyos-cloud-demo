@@ -199,6 +199,8 @@ def test_auto_profile(tmp_path):
     assert fw["configure_limit"](15, True)
     assert (tmp_path/"limit").read_text()=="auto:15"
     assert fw["limit_w"]==15
+    assert fw["configure_limit"](100, True)
+    assert fw["auto_limit"] and fw["limit_w"]==25
     def measure(w,a,pf,n):
         for _ in range(n):
             fw["time"].now+=5000
@@ -207,12 +209,12 @@ def test_auto_profile(tmp_path):
     for w,a,pf in [(41.1,.186,.96),(47,.213,.96)]:
         fw["set_relay"](True)
         measure(w,a,pf,2)
-        assert fw["limit_w"]==15
+        assert fw["limit_w"]==25
         measure(w,a,pf,10)
         assert fw["load_kind"]=="fan" and fw["limit_w"]==97 and fw["over_count"]==0
         assert not fw["configure_limit"](15,False)
         fw["set_relay"](False)
-        assert fw["limit_w"]==15 and not fw["load_kind"]
+        assert fw["limit_w"]==25 and not fw["load_kind"]
     fw["set_relay"](True)
     measure(18,.12,.66,3)
     assert fw["limit_w"]==70 and fw["load_kind"]=="light"
@@ -241,7 +243,7 @@ def test_mismatch_and_manual(tmp_path):
 def test_fan_limit_boundary(tmp_path):
     fw=controller(tmp_path)
     fw["set_relay"](False)
-    assert fw["configure_limit"](50) and fw["configure_limit"](50,True)
+    assert fw["configure_limit"](97) and fw["configure_limit"](97,True)
     fw["set_relay"](True)
     for w in [47]*3+[97]*10+[98]*9:
         fw["time"].now+=5000
@@ -262,7 +264,7 @@ def test_household_profiles(tmp_path):
     assert not fw['choose_profile']('kettle',2451)
     for key,rated in zip(fw['APPLIANCES'],[25,65,1500,450,700,160]):
         assert fw['choose_profile'](key,rated)
-        assert fw['limit_w']==rated+50 and not fw['relay_on']
+        assert fw['limit_w']==min(900,rated+50) and not fw['relay_on']
         fw['set_relay'](True)
         assert not fw['choose_profile']('',0)
         w=rated*.8

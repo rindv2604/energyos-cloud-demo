@@ -168,7 +168,7 @@ def clear_profile():
     load_tick = None
     limit_w = min(25, manual_w) if auto_limit else manual_w
     if selected_kind:
-        limit_w = selected_w + MARGIN_W
+        limit_w = min(manual_w, selected_w + MARGIN_W)
 
 
 def match_load(w, amps, pf, volts):
@@ -278,7 +278,7 @@ def track_load(w, amps, pf, volts):
         if auto_limit and kind in learned:
             limit_w = min(manual_w, int(HARD_W), learned[kind][0] + MARGIN_W)
         if auto_limit and kind in ("light","fan"):
-            limit_w = min(int(HARD_W), FAN_LIMIT_W if kind == "fan" else LAMP_LIMIT_W)
+            limit_w = min(manual_w, int(HARD_W), FAN_LIMIT_W if kind == "fan" else LAMP_LIMIT_W)
 
 
 
@@ -296,7 +296,7 @@ def configure_limit(value, automatic=False):
         return False
     if type(automatic) is not bool or (automatic != auto_limit and (relay_on or auto_trip_latched)):
         return False
-    if automatic and (value != manual_w or HARD_W < FAN_LIMIT_W):
+    if automatic and (relay_on or auto_trip_latched):
         return False
     if value != manual_w or automatic != auto_limit:
         with open(limit_file + ".tmp", "w") as out:
@@ -313,7 +313,7 @@ try:
     with open(limit_file) as saved:
         setting = saved.read().strip()
         manual_w = max(1, min(int(HARD_W), int(setting.split(":")[-1])))
-        auto_limit = setting == "auto:" + str(manual_w) and HARD_W >= FAN_LIMIT_W
+        auto_limit = setting == "auto:" + str(manual_w)
 except (OSError, ValueError):
     pass
 read_profiles()
@@ -451,7 +451,7 @@ def publish_state():
         "selected_kind": selected_kind, "selected_w": selected_w, "learning": learning,
         "profiles": {key: learned[key][0] for key in learned},
         "lamp_limit_w": LAMP_LIMIT_W, "fan_limit_w": FAN_LIMIT_W,
-        "rf_version": 1, "rf_score": rf_score,
+        "auto_cap_edit": True, "rf_version": 1, "rf_score": rf_score,
         "auto_limit": auto_limit, "manual_w": manual_w, "load_kind": load_kind,
         "limit_w": limit_w, "hard_w": HARD_W, "hard_a": HARD_A,
         "over_count": over_count, "trip_reason": trip_message,

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=household-rf1">
+  <link rel="stylesheet" href="/static/style.css?v=auto-cap1">
 </head>
 <body>
   <div class="app-shell">
@@ -39,7 +39,7 @@
 
       <section id="overview" class="welcome-row">
         <div><div class="eyebrow">SMART ENERGY MONITORING</div><h1>Chào mừng đến với <span>EnergyOS.</span></h1><p>Theo dõi tải điện theo thời gian thực và đặt ngưỡng tự ngắt.</p></div>
-        <div class="device-picker"><label id="deviceSelectLabel" for="deviceSelect">Thiết bị đang xem</label><div id="deviceSelectWrap" class="select-wrap"><select id="deviceSelect" aria-labelledby="deviceSelectLabel"><option value="">Tất cả thiết bị</option></select></div></div>
+        <div class="device-picker"><label id="deviceSelectLabel" for="deviceSelect">Thiết bị đang xem</label><div id="deviceSelectWrap" class="select-wrap"><select id="deviceSelect" aria-labelledby="deviceSelectLabel"><option value="">Tất cả thiết bị</option></select></div><details><summary>Các loại tải nhận diện</summary><small>Đèn · Quạt Senko · Sạc điện thoại · Laptop · Máy tính để bàn · Ấm siêu tốc · Nồi cơm điện · Tủ lạnh</small></details></div>
       </section>
 
       <section class="kpi-grid" aria-label="Số liệu realtime">
@@ -90,9 +90,9 @@
             <p id="applianceStatus" role="status"></p>
             <p>Chỉ chọn một tải. Kiểm tra định mức của toàn bộ ổ và dòng khởi động trước khi dùng. Ngưỡng phần mềm không xác nhận khả năng chịu tải.</p>
           </details>
-          <div class="watt-row"><label for="limitNumber">Công suất tối đa</label><span><input type="number" id="limitNumber" min="1" step="1" inputmode="numeric" disabled> W</span></div>
+          <div class="watt-row"><label id="limitFieldLabel" for="limitNumber">Ngưỡng thủ công</label><span><input type="number" id="limitNumber" min="1" step="1" inputmode="numeric" disabled> W</span></div>
           <input aria-label="Ngưỡng công suất (W)" id="limitRange" type="range" min="1" step="1" disabled>
-          <p id="limitStatus" role="status">Đang chờ ESP32…</p>
+          <p id="capHint"></p><p id="limitStatus" role="status">Đang chờ ESP32…</p>
           <p>Vượt ngưỡng 10 lần liên tiếp, mỗi lần cách 5 giây, ổ sẽ ngắt và khóa relay. Trở về ngưỡng hoặc thấp hơn sẽ đếm lại.</p>
           <p id="hardLimits"></p>
           <div class="limit-actions"><button type="button" class="outline-btn" id="saveLimit" disabled>Lưu ngưỡng</button><button type="button" class="outline-btn" id="allowAlerts">Bật thông báo</button></div>
@@ -366,6 +366,6 @@
       </footer>
     </form>
   </dialog>
-  <script src="/static/app.js?v=household-rf1"></script>
+  <script src="/static/app.js?v=auto-cap1"></script>
 </body>
 </html>

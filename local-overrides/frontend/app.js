@@ -1857,25 +1857,27 @@ function renderAI() {
   }
   if (supported) {
     range.max = number.max = d.hard_w;
-    if (!limitEdit) range.value = number.value = d.limit_w;
+    if (!limitEdit) range.value = number.value = auto ? d.manual_w : d.limit_w;
   }
   const modeBtn=$('toggleAutoLimit');
   modeBtn.disabled=!!d.selected_kind || profilePending || !enabled || !modeSupported || !!limitPending || resettingTrip || !!d.auto_trip_latched || d.relay_on!==false;
   modeBtn.setAttribute('aria-pressed',String(auto));
   modeBtn.textContent=auto ? 'Tự động · Chuyển về thủ công' : 'Bật tự động theo tải';
   const levels=d.lamp_limit_w && d.fan_limit_w ?
-    'Đèn '+d.lamp_limit_w+' W · Quạt '+d.fan_limit_w+' W' : 'Chờ thông số từ firmware mới';
+    'Mức tham khảo: Đèn '+d.lamp_limit_w+' W · Quạt '+d.fan_limit_w+' W' : 'Chờ thông số từ firmware mới';
   const rfName=applianceNames[d.load_kind];
   const rfNote=d.rf_version && auto ? (rfName && fresh && d.relay_on && d.pzem_status==='ok'
     ? (d.rf_score ? 'AI dự đoán ' : 'Mẫu đã lưu · ')+rfName+' · '+d.limit_w+' W. '
-    : 'Tự nhận diện 6 loại gia dụng. ')+'Ngưỡng tham khảo cộng 50 W, tối đa '+d.manual_w+' W cho 6 loại này. ' : '';
+    : 'Tự nhận diện 6 loại gia dụng. ')+'Ngưỡng tham khảo cộng 50 W, tối đa '+d.manual_w+' W. ' : '';
+  setText('limitFieldLabel', auto ? 'Mức trần tự động' : 'Ngưỡng thủ công');
+  setText('capHint', auto ? (!d.auto_cap_edit ? 'Cần nạp firmware mới để chỉnh mức trần ngay trong chế độ tự động.' :
+    'Giữ chế độ tự động. Tắt relay trước khi lưu mức trần mới.') : '');
   const guide=auto ? rfNote + 'Tự động · '+levels+'. Khi chưa rõ tải dùng '+Math.min(d.manual_w,25)+' W.' :
     'Thủ công. Nếu bật tự động, ngưỡng sau nhận diện sẽ là '+levels+'.';
   setText('modeNote',d.selected_kind ? 'Ngưỡng theo tải đã chọn · '+d.limit_w+' W.' : !supported ? 'Chọn ổ thật và chờ kết nối.' : !modeSupported ? 'Cần nạp firmware nhận diện tải.' :
     guide + (d.relay_on || d.auto_trip_latched ? ' Chỉ đổi chế độ khi relay OFF và không bị khóa.' : ' Đổi tải khi relay OFF.'));
-  if(auto){limitEdit=false;range.value=number.value=d.limit_w;}
-  range.disabled = number.disabled = !enabled || !!limitPending || auto;
-  $('saveLimit').disabled = range.disabled || !number.value || !number.validity.valid || Number(number.value)===d.limit_w;
+  range.disabled = number.disabled = !enabled || !!limitPending || (auto && (!d.auto_cap_edit || d.relay_on !== false || d.auto_trip_latched || !!d.selected_kind));
+  $('saveLimit').disabled = range.disabled || !number.value || !number.validity.valid || Number(number.value)===(auto ? d.manual_w : d.limit_w);
   setText('limitStatus', controlDevice() !== 'esp32-meter-02' ? 'Chọn ổ ESP32 thật để đặt ngưỡng.' :
     !supported ? 'Chờ ESP32 kết nối với firmware hỗ trợ đặt ngưỡng.' :
     !fresh ? 'Mất kết nối · Lần cuối '+d.limit_w+' W' :
@@ -1889,7 +1891,7 @@ for (const id of ['limitRange','limitNumber']) $(id).addEventListener('input', e
   else if (e.target.validity.valid) $('limitRange').value=e.target.value;
   renderAI();
 });
-$('saveLimit').onclick = ()=>saveMode(Number($('limitNumber').value),false);
+$('saveLimit').onclick = ()=>saveMode(Number($('limitNumber').value),limitReport().auto_limit===true);
 $('toggleAutoLimit').onclick = ()=>{
   const d=limitReport();
   if ($('toggleAutoLimit').disabled || typeof d.auto_limit!=='boolean') return;
