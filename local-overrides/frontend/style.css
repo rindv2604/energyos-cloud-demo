@@ -5724,3 +5724,8 @@ footer a {
 .limits-panel :disabled {opacity:.52;cursor:default}
 .load-info {border-top:1px solid #9986db44;margin-top:18px;padding-top:16px}
 .load-info strong {display:block;margin-top:7px;font-size:1.1rem}
+
+#tripPanel:not([hidden]) {display:grid;gap:12px;padding:15px;margin-top:14px;border:1px solid #ffb46b60;background:#f9a4420e;border-radius:18px}
+#tripStatus {margin:0;line-height:1.5;font-size:.9rem;color:#ffdaac}
+#resetTrip {min-height:44px;width:100%;height:auto;white-space:normal;color:#ffdfb9;border-color:#ffc57988}
+#resetTrip:disabled {opacity:.55}

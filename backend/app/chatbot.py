@@ -425,7 +425,7 @@ class ChatbotService:
                     state_json = {}
                 if bool(merged.get("relay_on")) and bool(state_json.get("auto_trip_latched")):
                     return 409, None, {
-                        "detail": "Thiết bị đang bị khóa tự ngắt quá tải, cần đặt lại trên phần cứng trước khi bật lại.",
+                        "detail": "Thiết bị đang bị khóa tự ngắt quá tải, hãy kiểm tra tải rồi chọn Đặt lại bảo vệ trong Điều khiển tải.",
                         "reason": "blocked_by_auto_trip_reset_required",
                     }
             elif draft.kind == "recurring_schedule":
@@ -1643,7 +1643,7 @@ class ChatbotService:
                     {"device_id": chosen["device_id"], "relay_on": relay_on, "reason": f"{action_title} {chosen['display_name']}"},
                 )
                 if draft:
-                    warn = " Lưu ý thiết bị đang bị khóa tự ngắt quá tải, có thể cần đặt lại trên phần cứng." if (relay_on and chosen["auto_trip_latched"]) else ""
+                    warn = " Lưu ý thiết bị đang bị khóa tự ngắt quá tải, hãy kiểm tra tải rồi chọn Đặt lại bảo vệ trong Điều khiển tải." if (relay_on and chosen["auto_trip_latched"]) else ""
                     return {
                         "reply": f"{action_title} {chosen['display_name']}? Bạn vui lòng bấm nút xác nhận trên thẻ bên dưới để gửi lệnh.{warn}",
                         "intent": "relay",
@@ -1929,7 +1929,7 @@ class ChatbotService:
 
             res, draft = self._tool_propose_relay(session, {"device_id": target_dev_id, "relay_on": relay_on, "reason": message})
             if draft:
-                warn = " Lưu ý thiết bị đang bị khóa tự ngắt quá tải, có thể cần đặt lại trên phần cứng." if (relay_on and target_dev["auto_trip_latched"]) else ""
+                warn = " Lưu ý thiết bị đang bị khóa tự ngắt quá tải, hãy kiểm tra tải rồi chọn Đặt lại bảo vệ trong Điều khiển tải." if (relay_on and target_dev["auto_trip_latched"]) else ""
                 return {
                     "reply": f"{action_title} {target_dev['display_name']}? Bạn vui lòng bấm nút xác nhận trên thẻ bên dưới để gửi lệnh.{warn}",
                     "intent": "relay",

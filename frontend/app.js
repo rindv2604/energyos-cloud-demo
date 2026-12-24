@@ -258,7 +258,7 @@ function buildChatDraftCard(draft) {
         <div><span>Thao tác</span><b>${isOn ? 'Bật cấp tải (ON)' : 'Tắt ngắt tải (OFF)'}</b></div>
         <div><span>Cơ chế</span><b>Chờ ACK từ ESP32</b></div>
       </div>
-      ${isOn && payload.auto_trip_latched ? '<p class="chat-draft-warn">Thiết bị đang khóa tự ngắt quá tải; có thể cần đặt lại trên phần cứng.</p>' : ''}
+      ${isOn && payload.auto_trip_latched ? '<p class="chat-draft-warn">Thiết bị đang khóa tự ngắt quá tải; hãy kiểm tra tải rồi chọn Đặt lại bảo vệ trong Điều khiển tải.</p>' : ''}
       ${payload.web_control_enabled === false ? '<p class="chat-draft-warn">Điều khiển Web hiện đang tắt trong cấu hình server.</p>' : ''}
     `;
 
@@ -2137,7 +2137,59 @@ function limitReport() {
   if (controlDevice() !== 'esp32-meter-02') return {};
   try { return JSON.parse(device?.last_state_json || '{}') || {}; } catch { return {}; }
 }
+let resettingTrip = false;
+function renderTrip() {
+  const d = limitReport();
+  const btn = $('resetTrip');
+  $('tripPanel').hidden = !d.auto_trip_latched && !resettingTrip;
+  const fresh = Math.abs(Date.now()-Date.parse(d.created_at)) < 20000;
+  const ready = fresh && d.auto_trip_latched && d.reset_supported && d.reset_ready &&
+    d.trip_id && d.relay_on === false && state.summary?.web_control_enabled;
+  btn.disabled = !ready || resettingTrip || !!state.pendingCommand || !!limitPending;
+  setText('tripStatus', resettingTrip ? 'Đang chờ ESP32 xác nhận…' :
+    !d.reset_supported ? 'Relay đã khóa. Cần nạp firmware ESP32 mới để đặt lại trên web.' :
+    !fresh ? 'Chờ ESP32 cập nhật trạng thái.' :
+    !d.reset_ready ? 'Chờ PZEM xác nhận tải đã tắt (0 W và 0 A).' :
+    'Đã khóa do quá tải. Kiểm tra nguyên nhân trước khi đặt lại. Relay sẽ giữ OFF và ngưỡng vẫn là '+d.limit_w+' W.');
+  syncManualControlButtons();
+}
+$('resetTrip').onclick = async () => {
+  const d = limitReport(), device = controlDevice();
+  if (resettingTrip || $('resetTrip').disabled || !d.trip_id || !device) return;
+  if (!controlKey) return openControlDialog();
+  resettingTrip = true;
+  renderTrip();
+  try {
+    const res = await controlFetch('/api/commands/'+encodeURIComponent(device), {
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'RESET_PROTECTION',trip_id:d.trip_id})
+    });
+    const sent = await res.json();
+    if (!res.ok || !sent.command_id) throw Error(sent.detail || 'Không gửi được yêu cầu đặt lại.');
+    for(let i=0;i<12;i++){
+      await new Promise(resolve=>setTimeout(resolve,900));
+      const response=await fetch('/api/commands/'+encodeURIComponent(sent.command_id)+'?device_id='+encodeURIComponent(device),{cache:'no-store'});
+      if (!response.ok) continue;
+      const ack=await response.json();
+      if (!ack.acked || ack.command_id!==sent.command_id || ack.device_id!==device) continue;
+      if (!ack.accepted || ack.relay_on!==false || ack.reason!=='reset_off')
+        throw Error('ESP32 chưa xác nhận đặt lại. Kiểm tra trạng thái tải.');
+      const message='Đã đặt lại bảo vệ. Relay vẫn OFF.';
+      setCommandFeedback('success',message);
+      toast(message);
+      return;
+    }
+    throw Error('Chưa nhận được xác nhận đặt lại từ ESP32.');
+  } catch(e) {
+    toast(e.message);
+  } finally {
+    await refresh();
+    resettingTrip=false;
+    renderTrip();
+  }
+};
 function renderAI() {
+  renderTrip();
   const info = state.aiInfo, f = info?.forecast;
   setText('loadGuess', info?.recognition || 'Đang chờ dữ liệu');
   setText('futureMonth', 'DỰ BÁO THÁNG ' + (f?.month || 'TỚI'));
@@ -2446,7 +2498,7 @@ function syncManualControlButtons() {
   const offBtn = $('offBtn');
   if (onBtn && offBtn) {
     const locked = !enabled || !controlDevice() || Boolean(pending);
-    onBtn.disabled = locked;
+    onBtn.disabled = locked || resettingTrip || !!limitReport().auto_trip_latched;
     offBtn.disabled = locked;
     onBtn.classList.toggle('is-waiting', Boolean(pending && pending.targetOn === true));
     offBtn.classList.toggle('is-waiting', Boolean(pending && pending.targetOn === false));
@@ -2476,7 +2528,7 @@ function setCommandFeedback(stateName, text) {
 
 function formatAckReason(reason) {
   const map = {
-    blocked_by_auto_trip_reset_required: 'Thiết bị đang khóa tự ngắt quá tải, cần đặt lại trên phần cứng',
+    blocked_by_auto_trip_reset_required: 'Thiết bị đang khóa tự ngắt quá tải, hãy kiểm tra tải rồi chọn Đặt lại bảo vệ trong Điều khiển tải',
     expired: 'Lệnh đã quá hạn trước khi ESP32 nhận được',
     duplicate: 'Lệnh trùng lặp đã được bỏ qua',
     invalid_action: 'Hành động điều khiển không hợp lệ',
@@ -3741,6 +3793,7 @@ async function pollCommandAck(commandId) {
 }
 
 async function sendCommand(on) {
+  if (on && (resettingTrip || limitReport().auto_trip_latched)) return;
   if (state.pendingCommand) return;
   if (!controlKey) return openControlDialog();
   const device = controlDevice();

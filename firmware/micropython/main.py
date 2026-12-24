@@ -60,6 +60,7 @@ limit_w = int(HARD_W)
 over_count = 0
 over_tick = None
 trip_message = ""
+trip_id = ""
 limit_file = "power_limit.txt"
 
 
@@ -210,6 +211,8 @@ def publish_state():
         "pzem_status": pzem_status,
         "relay_on": relay_on,
         "auto_trip_latched": auto_trip_latched,
+        "reset_supported": True, "trip_id": trip_id,
+        "reset_ready": reset_ready(),
         "limit_w": limit_w, "hard_w": HARD_W, "hard_a": HARD_A,
         "over_count": over_count, "trip_reason": trip_message,
         "connection": "mqtt",
@@ -225,7 +228,7 @@ def publish_auto_trip_alert():
         return
     now = utc_iso()
     publish_json("alert", {
-        "alert_id": "auto-trip-{}".format(boot_session),
+        "alert_id": trip_id,
         "device_id": DEVICE_ID,
         "alert_type": "auto_trip",
         "severity": "critical",
@@ -386,6 +389,28 @@ def on_measurement_ack(data):
         remove_spooled(data["sample_id"])
 
 
+def reset_ready():
+    return (auto_trip_latched and not relay_on and pzem_status == "ok"
+            and last_power == 0 and last_current == 0
+            and 0 <= time.ticks_diff(time.ticks_ms(), last_sample_at) < 2 * PERIOD)
+
+
+def reset_protection(data):
+    global auto_trip_latched, auto_trip_published, trip_message, trip_id
+    if not trip_id or data.get("trip_id") != trip_id or "relay_on" in data:
+        return False, "trip_mismatch"
+    if not reset_ready():
+        return False, "reset_not_ready"
+    set_relay(False)
+    reset_count()
+    auto_trip_latched = False
+    auto_trip_published = False
+    trip_message = ""
+    trip_id = ""
+    show_live()
+    return True, "reset_off"
+
+
 def on_command(data):
     command_id = str(data.get("command_id", ""))
     old = cached_command(command_id)
@@ -406,6 +431,8 @@ def on_command(data):
         accepted, reason = False, "expired_or_missing_expires_at"
     elif auto_trip_latched and requested_on:
         accepted, reason = False, "blocked_by_auto_trip_reset_required"
+    elif action == "RESET_PROTECTION":
+        accepted, reason = reset_protection(data)
     elif action == "SET_LIMIT":
         try:
             if not configure_limit(data.get("limit_w")):
@@ -639,7 +666,7 @@ def local_relay_request(requested_on):
 
 
 def enforce_safety(power, current):
-    global over_tick, over_count, auto_trip_latched, trip_message
+    global over_tick, over_count, auto_trip_latched, trip_message, trip_id
     if auto_trip_latched or not relay_on:
         reset_count()
         return
@@ -661,6 +688,7 @@ def enforce_safety(power, current):
     else:
         reset_count()
         return
+    trip_id = "auto-trip-{}-{}".format(boot_session, sequence_no + 1)
     auto_trip_latched = True
     set_relay(False)
     show_alert("AUTO TRIP - relay OFF", True)
@@ -709,6 +737,7 @@ def read_and_publish():
     power = result["power_w"]
     energy = result["energy_kwh"]
     pf = result["pf"]
+    was_latched = auto_trip_latched
     enforce_safety(power, current)
     last_voltage, last_current = voltage, current
     last_power, last_energy, last_pf = power, energy, pf
@@ -735,7 +764,7 @@ def read_and_publish():
     }
     previous_power = power
     publish_or_spool(sample)
-    if over_count and mqtt_online:
+    if (over_count or (was_latched and auto_trip_latched)) and mqtt_online:
         try:
             publish_state()
         except Exception as exc:

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=limits-1">
+  <link rel="stylesheet" href="/static/style.css?v=protection-2">
 </head>
 <body>
   <div class="app-shell">
@@ -76,7 +76,12 @@
           <p>Ước đoán từ 3 mẫu công suất, dòng và hệ số công suất. Hiện có mẫu đèn 18 W và quạt Senko số 1. AI không điều khiển relay.</p></div>
           <div class="load-info"><div id="futureMonth" class="section-kicker">DỰ BÁO THÁNG TỚI</div><strong id="futureEnergy">—</strong><p id="futureCost"></p></div>
         </article>
-        <article id="manual-control" class="panel control-panel"><div class="panel-heading"><div><span class="section-kicker">SOCKET CONTROL</span><h2>Điều khiển tải</h2></div><span class="lock-badge">⌑ Bảo vệ</span></div><div class="control-device"><div class="device-avatar">02</div><div class="control-device-copy"><b id="controlDeviceName">ESP32 Meter · một bo</b><span id="controlConnection">Offline / chưa xác nhận</span></div></div><div class="manual-relay-row"><span>Trạng thái relay đã xác nhận</span><strong id="manualRelayBadge" class="manual-relay-badge">Chưa xác nhận</strong></div><div class="control-buttons"><button id="onBtn" class="control-btn on" type="button" disabled><span class="relay-button-icon" aria-hidden="true"></span><span class="btn-label">Bật tải</span></button><button id="offBtn" class="control-btn off" type="button" disabled><span class="relay-button-icon" aria-hidden="true"></span><span class="btn-label">Tắt tải</span></button></div><div id="commandFeedback" class="command-feedback" role="status" aria-live="polite" hidden><span class="cmd-spinner" aria-hidden="true"></span><span id="commandFeedbackText"></span></div><div class="schedule-box"><div class="schedule-title"><b>Hẹn giờ tự tắt</b><span>OFF an toàn</span></div><div class="schedule-form"><input id="offAt" type="datetime-local" aria-label="Thời điểm tự tắt"><button id="scheduleBtn" class="schedule-btn" type="button" disabled>Đặt lịch</button></div><div id="scheduleList" class="schedule-list"><span>Chưa có lịch tự tắt.</span></div></div><p id="controlHint" class="control-hint"><span>ⓘ</span> Lệnh Web đi tới relay trên ESP32 Meter và chỉ được coi là hoàn tất sau command_ack đúng ID. Điều khiển Web/hẹn giờ đang tắt mặc định.</p></article>
+        <article id="manual-control" class="panel control-panel"><div class="panel-heading"><div><span class="section-kicker">SOCKET CONTROL</span><h2>Điều khiển tải</h2></div><span class="lock-badge">⌑ Bảo vệ</span></div><div class="control-device"><div class="device-avatar">02</div><div class="control-device-copy"><b id="controlDeviceName">ESP32 Meter · một bo</b><span id="controlConnection">Offline / chưa xác nhận</span></div></div><div class="manual-relay-row"><span>Trạng thái relay đã xác nhận</span><strong id="manualRelayBadge" class="manual-relay-badge">Chưa xác nhận</strong></div><div class="control-buttons"><button id="onBtn" class="control-btn on" type="button" disabled><span class="relay-button-icon" aria-hidden="true"></span><span class="btn-label">Bật tải</span></button><button id="offBtn" class="control-btn off" type="button" disabled><span class="relay-button-icon" aria-hidden="true"></span><span class="btn-label">Tắt tải</span></button></div>
+          <div id="tripPanel" hidden>
+            <p id="tripStatus" role="status"></p>
+            <button type="button" id="resetTrip" class="outline-btn" disabled>Đặt lại bảo vệ</button>
+          </div>
+          <div id="commandFeedback" class="command-feedback" role="status" aria-live="polite" hidden><span class="cmd-spinner" aria-hidden="true"></span><span id="commandFeedbackText"></span></div><div class="schedule-box"><div class="schedule-title"><b>Hẹn giờ tự tắt</b><span>OFF an toàn</span></div><div class="schedule-form"><input id="offAt" type="datetime-local" aria-label="Thời điểm tự tắt"><button id="scheduleBtn" class="schedule-btn" type="button" disabled>Đặt lịch</button></div><div id="scheduleList" class="schedule-list"><span>Chưa có lịch tự tắt.</span></div></div><p id="controlHint" class="control-hint"><span>ⓘ</span> Lệnh Web đi tới relay trên ESP32 Meter và chỉ được coi là hoàn tất sau command_ack đúng ID. Điều khiển Web/hẹn giờ đang tắt mặc định.</p></article>
       </section>
 
       <section id="control" class="automation-page" aria-label="Điều khiển ổ cắm và kịch bản tự động">
@@ -322,6 +327,6 @@
     </section>
   </div>
   <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js?v=limits-1"></script>
+  <script src="/static/app.js?v=protection-2"></script>
 </body>
 </html>

@@ -520,7 +520,25 @@ def _publish_command(device_id: str, body: dict) -> dict:
     import json
     import uuid
     payload = dict(body)
-    if str(payload.get("action", "")).upper() == "SET_LIMIT":
+    if str(payload.get("action", "")).upper() == "RESET_PROTECTION":
+        if device_id != "esp32-meter-02" or set(payload) != {"action", "trip_id"}:
+            raise HTTPException(422, "Yêu cầu đặt lại không hợp lệ")
+        record = db.one("SELECT last_state_json FROM devices WHERE device_id=?", (device_id,))
+        status = json.loads(record["last_state_json"] or "{}") if record else {}
+        now = datetime.now(timezone.utc)
+        try:
+            age = (now - datetime.fromisoformat(status["created_at"].replace("Z", "+00:00"))).total_seconds()
+        except (KeyError, TypeError, ValueError, AttributeError):
+            age = 999
+        if not status.get("reset_supported"):
+            raise HTTPException(409, "Cần cập nhật firmware ESP32 để đặt lại trên web.")
+        if (not -3 <= age <= 20 or not status.get("auto_trip_latched")
+                or not status.get("reset_ready") or status.get("relay_on") is not False
+                or not status.get("trip_id") or status["trip_id"] != payload["trip_id"]):
+            raise HTTPException(409, "Trạng thái đã thay đổi hoặc chưa xác nhận tải đã tắt.")
+        payload = dict(action="RESET_PROTECTION", trip_id=status["trip_id"],
+                       expires_at=(now+timedelta(seconds=10)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    elif str(payload.get("action", "")).upper() == "SET_LIMIT":
         record = db.one("SELECT last_state_json FROM devices WHERE device_id=?", (device_id,))
         status = json.loads(record["last_state_json"] or "{}") if record else {}
         value = payload.get("limit_w")

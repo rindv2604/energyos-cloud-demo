@@ -11,10 +11,11 @@ def controller(tmp_path):
     # Run the production functions without importing the board drivers.
     tree = ast.parse((Path(__file__).parents[2]/"firmware/micropython/main.py").read_text("utf8"))
     tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in
-                 ("enforce_safety","reset_count","configure_limit","set_relay")]
+                 ("enforce_safety","reset_count","configure_limit","set_relay",
+                  "reset_ready","reset_protection","on_command")]
     import os
     clock = SimpleNamespace(ticks_ms=lambda: clock.now, ticks_diff=lambda a,b:a-b, now=0)
-    fw = dict(time=clock, os=os, limit_w=900, HARD_W=2500, HARD_A=10, PERIOD=5000,
+    fw = dict(sequence_no=1, boot_session="boot", time=clock, os=os, limit_w=900, HARD_W=2500, HARD_A=10, PERIOD=5000,
               relay_on=True, relay=Mock(), status_led=Mock(), RELAY_ACTIVE_HIGH=False,
               limit_file=str(tmp_path/"limit"), auto_trip_latched=False,
               publish_auto_trip_alert=Mock(), publish_state=Mock(), show_alert=Mock())
@@ -104,3 +105,73 @@ def test_command_requires_control_and_respects_firmware_cap(system,monkeypatch):
     data = json.loads(payload)
     assert topic == "energy/"+device+"/command"
     assert data["limit_w"]==900 and data["expires_at"] and "relay_on" not in data
+
+
+def test_reset_off_and_new_trip(tmp_path):
+    import json
+    fw = controller(tmp_path)
+    fw.update(time_synced=True, cached_command=lambda _:None, cache_command=Mock(),
+              utc_iso=lambda:"now", parse_iso=lambda _:100, now_epoch=lambda:90,
+              mqtt_online=False, DEVICE_ID="esp32-meter-02", json=json,
+              show_live=Mock(), show_error=Mock(), pzem_status="ok", last_power=0,
+              last_current=0, last_sample_at=0)
+    fw["enforce_safety"](2600,9)
+    first=fw["trip_id"]
+    fw["auto_trip_published"]=True
+    fw["relay"].reset_mock()
+    reset=dict(command_id="one", action="RESET_PROTECTION", trip_id=first)
+    for invalid in [dict(trip_id="old"),dict(relay_on=True)]:
+        fw["on_command"]({**reset,**invalid})
+        assert fw["auto_trip_latched"]
+    for field,value in [("last_power",1),("last_current",.01),("last_sample_at",-20000),
+                        ("pzem_status","unavailable")]:
+        previous=fw[field]
+        fw[field]=value
+        fw["on_command"](reset)
+        assert fw["auto_trip_latched"]
+        fw[field]=previous
+    fw["on_command"](reset)
+    ack=json.loads(fw["cache_command"].call_args.args[1])
+    assert ack["accepted"] and ack["reason"]=="reset_off" and not ack["relay_on"]
+    fw["relay"].value.assert_called_once_with(1)  # active low, OFF
+    assert not fw["relay_on"] and not fw["auto_trip_latched"] and not fw["auto_trip_published"]
+    assert not fw["trip_id"] and fw["limit_w"]==900 and fw["over_count"]==0
+    fw["sequence_no"]+=1
+    fw["set_relay"](True)
+    fw["enforce_safety"](2600,9)
+    assert fw["trip_id"]!=first
+    fw["on_command"](reset)
+    assert fw["auto_trip_latched"] and not fw["relay_on"]
+
+
+def test_reset_requires_current_trip_and_auth(system,monkeypatch):
+    import json
+    from fastapi.testclient import TestClient
+    from backend.app import main
+    db,_=system
+    device="esp32-meter-02"
+    client=TestClient(main.app)
+    mqtt=Mock()
+    mqtt.publish.return_value.rc=0
+    monkeypatch.setattr(main,"db",db)
+    monkeypatch.setattr(main,"settings",SimpleNamespace(web_control_enabled=True))
+    monkeypatch.setattr(main,"bridge",SimpleNamespace(client=mqtt))
+    url="/api/commands/"+device
+    command=dict(action="RESET_PROTECTION",trip_id="event")
+    assert client.post(url,json=command).status_code==401
+    monkeypatch.setitem(main._control_sessions,"Bearer test-reset",float("inf"))
+    client.headers["Authorization"]="Bearer test-reset"
+    now=datetime.now(timezone.utc).isoformat()
+    status=dict(created_at=now,reset_ready=True,reset_supported=True,relay_on=False,
+                auto_trip_latched=True,trip_id="event")
+    for invalid in [dict(reset_supported=False),dict(trip_id="other"),dict(relay_on=True),
+                    dict(reset_ready=False),dict(created_at="2020-01-01T00:00:00Z")]:
+        db.update_device_state(device,{**status,**invalid},now)
+        assert client.post(url,json=command).status_code==409
+    db.update_device_state(device,status,now)
+    assert client.post(url,json=dict(command,relay_on=True)).status_code==422
+    mqtt.publish.assert_not_called()
+    assert client.post(url,json=command).status_code==200
+    payload=json.loads(mqtt.publish.call_args.args[1])
+    assert payload["action"]=="RESET_PROTECTION" and payload["trip_id"]=="event"
+    assert "relay_on" not in payload and payload["expires_at"]
