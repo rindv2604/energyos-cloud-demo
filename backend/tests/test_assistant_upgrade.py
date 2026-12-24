@@ -378,6 +378,17 @@ def test_schedule_draft_edit_cancel_save_and_relay_ack_with_simulated_broker(tmp
     assert len(saved_rules) == 2
     assert {r["local_time"] for r in saved_rules} == {"19:30", "22:00"}
 
+    unauthenticated = client.post("/api/chat", headers={"Authorization": ""}, json={
+        "message": "Tắt đèn", "session_id": "s-legacy", "ui_device_id": "esp32-light-1",
+        "confirm": True,
+    })
+    assert unauthenticated.status_code == 200
+    assert not unauthenticated.json().get("command_sent")
+    draft = unauthenticated.json()["draft"]["draft_id"]
+    assert client.post(f"/api/chat/drafts/{draft}/confirm", headers={"Authorization": ""},
+                       json={"session_id": "s-legacy"}).status_code == 401
+    assert fake_bridge.published == []
+
     # C. Relay command: bare text "ừ" MUST NOT send MQTT
     r_relay = client.post("/api/chat", json={"message": "Tắt đèn", "session_id": "s-relay"}).json()
     assert r_relay["requires_confirmation"] is True

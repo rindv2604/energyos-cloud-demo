@@ -583,7 +583,7 @@ def remove_spooled(sample_id):
 
 
 def flush_spool():
-    if not mqtt_online or client is None:
+    if relay_on or not mqtt_online or client is None:
         return
     if time.ticks_diff(time.ticks_ms(), last_spool_flush) < 1000:
         return
@@ -753,7 +753,7 @@ def disconnect_mqtt(reason="unknown"):
     spool_inflight = set()
     if client is not None:
         try:
-            client.disconnect()
+            client.close()
         except Exception:
             pass
     client = None
@@ -762,7 +762,8 @@ def disconnect_mqtt(reason="unknown"):
 
 def connect_mqtt():
     global client, mqtt_online, last_mqtt_attempt, last_mqtt_ping
-    if not wifi.isconnected():
+    # DNS, TLS and subscription setup can block the measurement loop.
+    if relay_on or not wifi.isconnected():
         return
     # Do not create a second client every retry interval while the current
     # session is healthy.  Reconnecting with the same MQTT client ID makes
@@ -793,6 +794,7 @@ def connect_mqtt():
         candidate.subscribe(mqtt_topic("command"), qos=1)
         candidate.subscribe(mqtt_topic("measurement_ack"), qos=1)
         candidate.subscribe(mqtt_topic("alert"), qos=1)
+        candidate.set_io_timeout(0.25)
         client = candidate
         mqtt_online = True
         last_mqtt_ping = time.ticks_ms()
@@ -941,7 +943,7 @@ def enforce_safety(power, current):
         over_count += 1
         if over_count < 5:
             return
-        trip_message = "Tu ngat: 10 mau vuot {} W, mau cuoi {} W".format(limit_w, power)
+        trip_message = "Tu ngat: 5 mau vuot {} W, mau cuoi {} W".format(limit_w, power)
     else:
         reset_count()
         return
@@ -1064,7 +1066,8 @@ def main():
             read_and_publish()
         if not wifi.isconnected():
             disconnect_mqtt("wifi_lost")
-            connect_wifi()
+            if not relay_on:
+                connect_wifi()
         else:
             connect_mqtt()
             poll_mqtt()

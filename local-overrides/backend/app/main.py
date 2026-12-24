@@ -677,36 +677,6 @@ def chat(body: dict) -> dict:
         ui_device_id=ui_device_id or None,
         input_mode=input_mode,
     )
-    action = result.get("action") or {}
-    # Legacy explicit confirm=true compatibility path (strictly requires explicit specific device)
-    if result.get("intent") == "relay" and body.get("confirm") is True:
-        target_id = str(action.get("device_id") or ui_device_id or "").strip()
-        if not target_id:
-            return {
-                **result,
-                "reply": "Cần chọn đúng một thiết bị cụ thể và xác nhận trên thẻ trước khi gửi lệnh.",
-                "tts_text": normalize_vietnamese_tts("Cần chọn đúng một thiết bị cụ thể và xác nhận trên thẻ trước khi gửi lệnh."),
-                "requires_confirmation": False,
-                "command_sent": False,
-            }
-        sent = _publish_command(
-            target_id,
-            {
-                "action": "SET_RELAY",
-                "relay_on": bool(action.get("relay_on")),
-                "expires_at": (datetime.now(timezone.utc) + timedelta(seconds=8)).isoformat(),
-            },
-        )
-        reply = f"Đã gửi lệnh {'bật' if action.get('relay_on') else 'tắt'}. Đang chờ ổ cắm xác nhận."
-        return {
-            **result,
-            "reply": reply,
-            "tts_text": normalize_vietnamese_tts(reply),
-            "requires_confirmation": False,
-            "command_sent": True,
-            "device_id": target_id,
-            **sent,
-        }
     return result
 
 

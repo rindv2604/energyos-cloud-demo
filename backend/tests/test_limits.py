@@ -13,7 +13,7 @@ def controller(tmp_path):
     constants = [n for n in tree.body if isinstance(n,ast.Assign) and
                  getattr(n.targets[0],"id",None) in ("MARGIN_W","LAMP_LIMIT_W","FAN_LIMIT_W","APPLIANCES","RF_LABELS","RF_REFERENCE","rf_window")]
     tree.body = constants + [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in
-                 ("rf_predict","rf_observe","read_profiles","choose_profile","observe_profile","clear_profile","match_load","track_load","enforce_safety","reset_count","configure_limit","set_relay",
+                 ("connect_mqtt","rf_predict","rf_observe","read_profiles","choose_profile","observe_profile","clear_profile","match_load","track_load","enforce_safety","reset_count","configure_limit","set_relay",
                   "reset_ready","reset_protection","on_command")]
     import os
     clock = SimpleNamespace(ticks_ms=lambda: clock.now, ticks_diff=lambda a,b:a-b, now=0)
@@ -359,3 +359,19 @@ def test_rf_cannot_bypass_trip(tmp_path):
             assert fw["limit_w"]<=50
             fw["enforce_safety"](1800,1800/230)
         assert fw["auto_trip_latched"] and not fw["relay_on"]
+
+
+def test_broker_reconnect_does_not_interrupt_trip(tmp_path):
+    fw = controller(tmp_path)
+    fw.update(auto_limit=True, manual_w=50, mqtt_online=False, client=None,
+              wifi=Mock(), last_mqtt_attempt=-5000)
+    fw["clear_profile"]()
+    for expected in range(1, 6):
+        fw["connect_mqtt"]()
+        fw["wifi"].isconnected.assert_not_called()
+        fw["time"].now += 5000
+        fw["enforce_safety"](100, 0.5)
+        if expected < 5:
+            assert fw["relay_on"] and fw["over_count"] == expected
+    assert fw["auto_trip_latched"] and not fw["relay_on"]
+    assert "5 mau" in fw["trip_message"]

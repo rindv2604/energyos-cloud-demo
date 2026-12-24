@@ -25,6 +25,8 @@ class MQTTClient:
         self.tls_ca = tls_ca
         self.poller = None
         self.sock = None
+        self.transport = None
+        self.io_timeout = 5
         self.cb = None
         self.pid = 0
 
@@ -64,10 +66,15 @@ class MQTTClient:
                 self.sock.close()
             finally:
                 self.sock = None
+                self.transport = None
                 self.poller = None
 
+    def set_io_timeout(self, seconds):
+        self.transport.settimeout(seconds)
+        self.io_timeout = seconds
+
     def _connect(self, clean_session):
-        self.sock = socket.socket()
+        self.sock = self.transport = socket.socket()
         self.sock.settimeout(5)
         self.sock.connect(socket.getaddrinfo(self.server, self.port)[0][-1])
         if self.tls_ca is not None:
@@ -196,4 +203,4 @@ class MQTTClient:
         except OSError:
             pass
         finally:
-            self.sock.settimeout(5)
+            self.sock.settimeout(self.io_timeout)
